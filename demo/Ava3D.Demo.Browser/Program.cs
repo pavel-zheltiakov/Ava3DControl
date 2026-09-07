@@ -188,6 +188,13 @@ internal sealed partial class Program
                         // the runtime down with it, and there is nothing to return an exit code to.
                         Environment.SetEnvironmentVariable("AVA3D_PROBE", value);
                         break;
+                    case "density":
+                        // ?density=6 rebuilds the Rigged scene's body at the vertex count of an exported
+                        // character. It is here because this is the tab the question is about: CPU
+                        // skinning re-uploads the whole vertex buffer every frame the pose moves, and
+                        // whether a browser can afford that is not answerable from a desktop run.
+                        Environment.SetEnvironmentVariable("AVA3D_RIG_DENSITY", value);
+                        break;
                     case "engine":
                         PreferEngine(value);
                         break;

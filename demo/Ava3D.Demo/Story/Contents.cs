@@ -42,6 +42,21 @@ public static class Contents
     /// The seconds are into the whole film, not into a chapter — see <see cref="Film.At"/>, which is what
     /// turns one back into the other.
     /// </summary>
+    /// <summary>
+    /// How much later everything after the lounge is because the hall of exhibits is in front of it.
+    ///
+    /// The chapter is guarded — its exhibits are rigs and a rig needs an API the published package has not
+    /// got — so in the build the public site makes, it is not there and nothing after it has moved. Every
+    /// cue below the lounge is written as its own second plus this, which is the only way one table can be
+    /// right about two films. Baking the sixty-two in was the first attempt and it put every cue in the
+    /// public demo a minute past the thing it names.
+    /// </summary>
+#if !AVA3D_FROM_PACKAGE
+    private const float Hall = 62f;
+#else
+    private const float Hall = 0f;
+#endif
+
     private static readonly Dictionary<Type, float> Filmed = new()
     {
         // Chapter 0 — Dark. The cube on the plinth, four seconds in, before he steps back.
@@ -75,12 +90,29 @@ public static class Contents
         [typeof(ToonScene)] = 166f,
         [typeof(MatcapScene)] = 197f,
 
+        // Chapter 4a — the hall of exhibits, which begins at two hundred and six and runs sixty-two. The
+        // three cues are the three stops, and each is a few seconds after its exhibit takes the stage
+        // rather than on the hand-over: a picker entry that arrives while the turntable is swapping one
+        // figure for another has arrived at nothing.
+        //
+        // <b>It is the only chapter these three scenes could ever have pointed at.</b> Everything else in
+        // this building is a still exhibit and a rig is a thing doing something, so until this room existed
+        // the three animation scenes in the picker were the only ones with no second in the film to wind
+        // to. Numbered 4a rather than 5 so that inserting it renumbers nothing below — the cue seconds moved,
+        // and every one of them is in this table, which is what the table is for. These three carry no
+        // Hall of their own: they are inside the chapter Hall accounts for.
+#if !AVA3D_FROM_PACKAGE
+        [typeof(AnimationScene)] = 223f,
+        [typeof(GalleryScene)] = 238f,
+        [typeof(RiggedScene)] = 250f,
+#endif
+
         // Chapter 5 — the pattern shop, which begins at two hundred and six and runs sixty-three. Four
         // exhibits, four stops, four cues, each a few seconds after he has stopped in front of one.
-        [typeof(VertexColorScene)] = 218f,
-        [typeof(UvTransformScene)] = 231f,
-        [typeof(TextureKitScene)] = 246f,
-        [typeof(RenderToTextureScene)] = 258f,
+        [typeof(VertexColorScene)] = 218f + Hall,
+        [typeof(UvTransformScene)] = 231f + Hall,
+        [typeof(TextureKitScene)] = 246f + Hall,
+        [typeof(RenderToTextureScene)] = 258f + Hall,
 
         // Chapter 6 — the planetarium, which begins at two hundred and sixty-nine and runs sixty-four and a
         // half. It ran seventy-two and a half until the clock room took the walk to the lounge off it.
@@ -91,7 +123,7 @@ public static class Contents
         // what is on screen at that second is blending, and there is nothing else in the building where it
         // is the subject rather than the technique. Forty-seven seconds in is eight seconds after he sits
         // down, with the house lights all the way off, the gas at full and Jupiter crossing.
-        [typeof(BlendingScene)] = 316f,
+        [typeof(BlendingScene)] = 316f + Hall,
 
         // Chapter 7 — the clock room, which begins at three hundred and thirty-three and a half and runs
         // fifty-four.
@@ -102,9 +134,10 @@ public static class Contents
         // only place in the room with both halves in frame — see Hours.Walk — and it is held for three and
         // a half seconds, which is what makes it the frame to point a picker at rather than a moment to
         // pass through.
-        [typeof(ClockTowerScene)] = 359.5f,
+        [typeof(ClockTowerScene)] = 359.5f + Hall,
 
-        // Chapter 8 — Screens, which begins at three hundred and eighty-seven and a half. Each set a few seconds after it
+
+        // Chapter 9 — Screens, which begins at four hundred and forty-nine and a half. Each set a few seconds after it
         // wakes, while he is still standing in front of it. They are later inside the chapter than they
         // used to be, because the chapter now spends its first thirteen seconds on a room rather than on a
         // bench: he comes in, looks at the furniture and the console, and only then starts down the line.
@@ -117,10 +150,10 @@ public static class Contents
         // cue that is a few seconds out is a picker entry that lands slightly early, which is worth a table
         // that can go stale — the alternative is building the whole film to ask it where something is, at
         // startup, before anything has been selected.
-        [typeof(GrassBricksScene)] = 406.5f,
-        [typeof(CoinMazeScene)] = 412.5f,
-        [typeof(RunnerScene)] = 418.5f,
-        [typeof(BlocksScene)] = 424.5f,
+        [typeof(GrassBricksScene)] = 406.5f + Hall,
+        [typeof(CoinMazeScene)] = 412.5f + Hall,
+        [typeof(RunnerScene)] = 418.5f + Hall,
+        [typeof(BlocksScene)] = 424.5f + Hall,
 
         // And the case on the west wall, one second into the pass along it. It is the one cue in this table
         // that points at a camera move rather than at a thing: a billboard standing still is a picture, and
@@ -132,7 +165,7 @@ public static class Contents
         // south end looking down the length of it: the bars are raked, the far bay is foreshortened to a
         // slot, and the row inside is standing dead square to him anyway. That is the whole argument in one
         // frame, and it is what the picker should land on.
-        [typeof(SpritesScene)] = 432.5f,
+        [typeof(SpritesScene)] = 432.5f + Hall,
 
         // Chapter 9 — the alarm, which begins at four hundred and eighty and runs sixteen.
         //
@@ -151,14 +184,14 @@ public static class Contents
         // one behind and are being reassigned every frame as he walks. Later than Unlit by five seconds
         // rather than by eleven, because the chapter is less than half as long; both still land in the
         // stretch this corridor exists to show.
-        [typeof(UnlitScene)] = 484.5f,
-        [typeof(FourLightsScene)] = 489.5f,
+        [typeof(UnlitScene)] = 484.5f + Hall,
+        [typeof(FourLightsScene)] = 489.5f + Hall,
 
         // And the air, six seconds in, with most of the corridor still ahead of him — which is the only
         // place it can be. This is the one entry in the table that points at a property of the room rather
         // than at a thing standing in it: fog is the difference between two distances, so a frame of it is
         // always also a camera standing somewhere, and the somewhere is the whole of what it shows.
-        [typeof(FogScene)] = 486.5f,
+        [typeof(FogScene)] = 486.5f + Hall,
 
         // Chapter 10 — the engine room, which begins at four hundred and ninety-six and runs a hundred and
         // one. Four of these five are the scene the film mounts at that second, running its own code on the
@@ -170,21 +203,21 @@ public static class Contents
         // through the surface they are drawn on. The two entries are eighteen seconds apart because the
         // drawing is what you are looking at for both of them and there is no other way to point at a
         // property.
-        [typeof(DraftsmanScene)] = 514.5f,
-        [typeof(DepthBiasScene)] = 516.5f,
-        [typeof(WireframeScene)] = 520.5f,
-        [typeof(InspectorScene)] = 534.5f,
-        [typeof(IndicatorsScene)] = 588.5f,
+        [typeof(DraftsmanScene)] = 514.5f + Hall,
+        [typeof(DepthBiasScene)] = 516.5f + Hall,
+        [typeof(WireframeScene)] = 520.5f + Hall,
+        [typeof(InspectorScene)] = 534.5f + Hall,
+        [typeof(IndicatorsScene)] = 588.5f + Hall,
 
         // And the steam, eleven seconds in, on the long look up the room at the housings — which is the
         // one moment in the chapter with any depth in front of him. The rest of it is a bench.
-        [typeof(SoftParticlesScene)] = 507.5f,
+        [typeof(SoftParticlesScene)] = 507.5f + Hall,
 
         // Chapter 12 — the cut, which begins at six hundred and fifty-eight and runs sixty. It is the one
         // entry in this table that points at the start of its chapter rather than into the middle of one,
         // because the film it cuts to has a first frame that is meant to be seen: the whole of Contact is
         // the feature, and arriving eleven seconds into it would be arriving after the establishing shot.
-        [typeof(Scenes.Contact.ContactScene)] = 657.5f
+        [typeof(Scenes.Contact.ContactScene)] = 657.5f + Hall
     };
 
     /// <summary>Every feature, in the order the film reaches them, which is also the order they build on

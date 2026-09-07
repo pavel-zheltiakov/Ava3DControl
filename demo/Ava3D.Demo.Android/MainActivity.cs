@@ -80,6 +80,10 @@ public class MainActivity : AvaloniaMainActivity
             ("captions", "AVA3D_CAPTIONS"),
             ("story", "AVA3D_STORY"),
             ("probe", "AVA3D_PROBE"),
+            // The Rigged scene's body at an exported character's vertex count. Here for the same reason
+            // it is in the browser head: whether a phone can afford CPU skinning is a question only a
+            // phone can answer.
+            ("density", "AVA3D_RIG_DENSITY"),
         })
         {
             if (Read(extra) is { Length: > 0 } value)

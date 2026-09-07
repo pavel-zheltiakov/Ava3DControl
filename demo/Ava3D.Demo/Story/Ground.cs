@@ -101,6 +101,102 @@ internal sealed class Ground
             Gather(child);
     }
 
+    /// <summary>
+    /// Pairs of solids whose faces are level with each other, which is the one case a depth buffer cannot
+    /// decide.
+    ///
+    /// <b>Why this is worth a survey of its own.</b> Two coplanar faces do not read as a modelling mistake;
+    /// they read as a rendering fault. What the depth test does with them is answer per pixel and per frame,
+    /// so what a viewer sees is a strip of wall that changes its mind as the camera moves — and the
+    /// instinct is to blame the renderer, or the backend, or the driver. It is none of those. It is two
+    /// walls that were placed to touch rather than to overlap.
+    ///
+    /// The building already knows this: every room in the plan interpenetrates the room it meets, and
+    /// <c>Hall.Add</c> lifts each one by a third of a millimetre so no two floors or ceilings are level.
+    /// <b>That lift does nothing for a vertical face.</b> A wall at x = 19.25 in two rooms is at x = 19.25
+    /// in both however far apart their floors are, so the only defence for an upright surface is the
+    /// overlap — and the overlap is a number somebody types.
+    ///
+    /// Reported rather than fixed, because the fix is a coordinate and only the person who chose it knows
+    /// which way it should move.
+    /// </summary>
+    /// <param name="tolerance">
+    /// How close two faces have to be to count, in metres. A millimetre: closer than that and a depth
+    /// buffer at these ranges cannot separate them, further and it can.
+    /// </param>
+    public IEnumerable<string> Level(float tolerance = 0.001f)
+    {
+        // Only faces that face each other, and only where the other two axes actually overlap — two walls
+        // in line across a building are coplanar and never drawn in the same pixel.
+        for (var i = 0; i < _solids.Count; i++)
+        for (var j = i + 1; j < _solids.Count; j++)
+        {
+            var (a, first) = _solids[i];
+            var (b, second) = _solids[j];
+
+            // x and z only. A wall standing on a floor shares the y = 0 plane with it and always will —
+            // the wall's underside and the floor's top are coincident, and neither is ever drawn, because
+            // each is buried in the other. Reporting those buries the ones that matter in two thousand
+            // that do not: the first pass found 2,864 pairs and 2,852 of them were a skirting sitting on
+            // a floor. An upright face is the one a viewer can see two of.
+            foreach (var axis in new[] { 0, 2 })
+            {
+                var faces = Faces(a, b, axis, tolerance);
+                if (faces is null || !Overlaps(a, b, axis, tolerance))
+                    continue;
+
+                yield return $"{first} + {second}|{"xyz"[axis]} {faces:F3}";
+                break;
+            }
+        }
+    }
+
+    private static float? Faces(BoundingBox a, BoundingBox b, int axis, float tolerance)
+    {
+        float Min(BoundingBox box) => axis == 0 ? box.Min.X : axis == 1 ? box.Min.Y : box.Min.Z;
+        float Max(BoundingBox box) => axis == 0 ? box.Max.X : axis == 1 ? box.Max.Y : box.Max.Z;
+
+        // Same side only — min against min, max against max — and the two boxes have to overlap along
+        // this axis as well as across it.
+        //
+        // Both halves matter. Two faces on *opposite* sides are two boxes abutting: the doorway's left
+        // slab ends where its lintel begins, and every wall in the building ends where the next one
+        // starts. They share a plane and point away from each other, and nothing fights. Two faces on the
+        // same side, with the solids interpenetrating behind them, is the real thing: the same surface
+        // drawn twice at the same depth, and the depth test deciding per pixel and per frame.
+        //
+        // Without this the survey found 786 pairs in a building with, it turns out, none.
+        if (Max(a) <= Min(b) + tolerance || Max(b) <= Min(a) + tolerance)
+            return null;
+
+        if (MathF.Abs(Min(a) - Min(b)) <= tolerance)
+            return Min(a);
+
+        if (MathF.Abs(Max(a) - Max(b)) <= tolerance)
+            return Max(a);
+
+        return null;
+    }
+
+    /// <summary>Whether two boxes share any area on the two axes that are not the one they are level on.</summary>
+    private static bool Overlaps(BoundingBox a, BoundingBox b, int axis, float slack)
+    {
+        for (var other = 0; other < 3; other++)
+        {
+            if (other == axis)
+                continue;
+
+            float Min(BoundingBox box) => other == 0 ? box.Min.X : other == 1 ? box.Min.Y : box.Min.Z;
+            float Max(BoundingBox box) => other == 0 ? box.Max.X : other == 1 ? box.Max.Y : box.Max.Z;
+
+            // Slack in the other direction: touching along an edge is not sharing a pixel.
+            if (Min(a) >= Max(b) - slack || Min(b) >= Max(a) - slack)
+                return false;
+        }
+
+        return true;
+    }
+
     /// <summary>Whether the visitor's capsule standing here would be inside something.</summary>
     public bool Blocked(float x, float z) => Clearance(x, z).Gap < Reach;
 
@@ -589,8 +685,28 @@ internal sealed class Ground
             legs.Add($"{name} {went:F1}m{(stopper is null ? "" : $" ({stopper})")}");
         }
 
+        // Coplanar faces, taken here and nowhere else, because here is the only moment the whole building
+        // is standing at once — a chapter puts up two rooms and cannot see a wall shared with a third.
+        // Grouped by which two things are level, because the answer a reader needs is "which pair of
+        // parts is wrong", not four hundred coordinates. One example each is enough to find it.
+        var level = ground.Level().ToList();
+        var kinds = level
+            .GroupBy(one => one.Split('|')[0])
+            .OrderByDescending(group => group.Count())
+            .Select(group => $"    {group.Count(),4}  {group.Key}  (e.g. {group.First().Split('|')[1]})")
+            .ToList();
+
+        var levels = level.Count == 0
+            ? "  no two faces level"
+            : $"  {level.Count} pair{(level.Count == 1 ? "" : "s")} of faces are level, in {kinds.Count} "
+              + "kind" + (kinds.Count == 1 ? "" : "s") + " — a depth buffer cannot decide these:"
+              + Environment.NewLine
+              + string.Join(Environment.NewLine, kinds);
+
         return $"  free walk from {from.X:F1},{from.Z:F1} " +
                $"({start ?? "clear"}) — {string.Join(", ", legs)}, {ground.Count} solids"
+               + Environment.NewLine
+               + levels
                + Environment.NewLine
                + Flood(ground, from, film.Rounds.Plans);
     }

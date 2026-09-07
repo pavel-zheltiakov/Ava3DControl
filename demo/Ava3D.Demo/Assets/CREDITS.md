@@ -25,6 +25,76 @@ the demo generated for itself.
 The 1k texture set was chosen over 2k/4k/8k to keep the WebAssembly download honest: 2.4 MB embedded,
 against roughly 9 MB for 2k.
 
+## `bust.glb`
+
+**Marble Bust 01**, by Rico Cilliers, from [Poly Haven](https://polyhaven.com/a/marble_bust_01).
+
+Licensed **CC0 1.0 Universal** — public domain dedication. No attribution is required, no permission is
+needed, and it may be used commercially. Everything on Poly Haven is published under that licence.
+
+### What was done to it
+
+Downloaded as the 2k glTF package — `marble_bust_01_2k.gltf`, `marble_bust_01.bin` and three JPEGs
+(diffuse, OpenGL-convention normal, and an ARM map holding occlusion, roughness and metallic) — and
+repacked into a single binary `.glb` by `tools/packglb`, the same tool and the same container-only change
+as the camera above. 9,746 vertices, 17,456 triangles; nothing was re-exported.
+
+2k rather than the 1k the camera uses, and rather than the 4k or 8k on offer. This one is on a plinth a
+few metres from the camera and is the scene's answer to "what does a model somebody actually sculpted look
+like next to one grown along a skeleton", so its surface is the point: 1.9 MB embedded, against 5.6 MB for
+4k and 17 MB for 8k.
+
+### Why it is in a demo that generates everything else
+
+`GalleryScene` shows three models at three levels of effort, and the gap between them is deliberate. The
+mannequin is twenty capsules and the theropod is a body grown along its own skeleton by Blender's Skin
+modifier — the right way to build something that has to agree with a rig, and no way at all to get a fold
+in a surface that has no folds in it. This is 17,456 triangles of photogrammetry standing next to them.
+
+### Tangents
+
+The file carries positions, normals and texture coordinates and no `TANGENT`, which is usual for a scan.
+`GalleryScene.Exhibit` calls `Mesh.WithGeneratedTangents()` at load, because a normal map sampled on the
+mesh's own coordinates needs a tangent frame — the projected UV sources build one from the projection, and
+this material cannot use a projection: its maps were baked for its own unwrap.
+
+## `trex.glb`
+
+The tyrannosaur on the turntable in `Gallery`. **Ours** — modelled, rigged and animated in Blender by
+Claude, in a session of its own. No third-party licence, no attribution, nothing to check before reusing
+it.
+
+31,422 vertices and 52,564 triangles across two meshes, a 24-bone rig (`Root`, `Hips`, `Spine`, `Chest`,
+`Neck`, `Head`, `Jaw`, five tail joints, and thigh/shin/foot/toes and upper-arm/forearm on both sides),
+five materials, and six clips: `Idle`, `Walk`, `Run`, `Roar`, `Attack` and `Death`. The skin carries a
+2048-pixel base colour and normal and a 1024-pixel roughness, plus two vertex-colour sets.
+
+### What was done to it here
+
+Two passes, both of them in `tools/models`, and neither touches geometry, rig or keys.
+
+**`add-root-motion.py` gave the walk and run cycles their travel.** They arrived animated in place: every
+clip's `Root` translation was flat, so the feet slid backwards under a body that stayed put. That plays
+correctly on a treadmill and is a dinosaur moonwalking anywhere else. The stride is *measured* rather than
+chosen — the skeleton is evaluated forward-kinematically at every key, each toe joint's world path is
+projected on the direction the head faces, and the range of that projection is how far the body should
+have gone. It came to **2.428 m per 1.96 s cycle (1.24 m/s)** walking and **3.195 m per 1.12 s (2.84 m/s)**
+running, which are both sane speeds for a nine-tonne animal. A number picked by eye would have been wrong,
+and the way it shows is foot sliding.
+
+All six clips shared one static output accessor for that channel, so the fix had to write new accessors
+rather than edit in place; otherwise `Death` would have walked too.
+
+**`shrink-textures.py` re-encoded the three maps**, PNG to JPEG at quality 88 and 1024 pixels: **9.8 MB to
+3.3 MB**. Chroma subsampling is switched off, because two of the three maps are data rather than pictures
+and JPEG puts its error exactly where a normal map's two gradient channels live. At the size this is drawn
+— about 2.5 m on a stage four metres from the camera — the 2K and 1K versions are the same image.
+
+### Why it is in the scene
+
+`GalleryScene` shows three models at three levels of effort, and the gap between them is the point: a
+mannequin of twenty capsules, this, and a photogrammetry scan. See the note on `bust.glb` above.
+
 ## `board.glb`
 
 The ATX motherboard and its indicator panel, shared by the `Motherboard`, `Board inspector`,

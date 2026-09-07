@@ -58,6 +58,11 @@ public static class DemoCatalog
         () => new LampTreeScene(),
         () => new PickingScene(),
         () => new AnimationScene(),
+#if !AVA3D_FROM_PACKAGE
+        // Skeletal animation is newer than the published package this file is also built against.
+        () => new RiggedScene(),
+        () => new GalleryScene(),
+#endif
         () => new ProjectionScene(),
         () => new DetailScene(),
         () => new UvVariationScene(),

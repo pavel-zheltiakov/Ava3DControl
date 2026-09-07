@@ -274,7 +274,8 @@ public static class Procedural
     }
 
     /// <summary>Fills an RGBA image pixel by pixel and encodes it as a PNG.</summary>
-    private static Texture Encode(int size, string name, TextureWrap wrap, Action<int, int, Span<byte>> shade)
+    /// <remarks>Internal rather than private so <see cref="Room"/> writes its maps the same way.</remarks>
+    internal static Texture Encode(int size, string name, TextureWrap wrap, Action<int, int, Span<byte>> shade)
     {
         var pixels = new byte[size * size * 4];
 
@@ -313,7 +314,7 @@ public static class Procedural
     /// already in the perceptual space a base-colour or emissive map is expected to be in, so there is no
     /// conversion to do — the renderer will gamma-decode them on the way in.
     /// </summary>
-    private static byte Byte(float srgb) =>
+    internal static byte Byte(float srgb) =>
         (byte)Math.Clamp((int)(srgb * 255f + 0.5f), 0, 255);
 
     /// <summary>
@@ -322,6 +323,6 @@ public static class Procedural
     /// states which kind of map it is writing, since getting that wrong is invisible until it is compared
     /// against something correct.
     /// </summary>
-    private static byte ByteLinear(float value) =>
+    internal static byte ByteLinear(float value) =>
         (byte)Math.Clamp((int)(value * 255f + 0.5f), 0, 255);
 }

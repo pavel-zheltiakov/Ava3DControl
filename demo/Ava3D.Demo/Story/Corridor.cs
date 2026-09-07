@@ -666,10 +666,20 @@ internal sealed class Corridor
 
         // A conduit run down both sides at shoulder height, because a corridor with nothing on its walls is
         // a rendering of a corridor.
+        //
+        // <b>It stands proud of the ribs, and the 30 mm that makes it is the whole point.</b> At
+        // half − 0.055 its inner face landed at 0.910 and so did the ribs' — the same plane, both facing
+        // into the corridor, both drawn — and two coplanar faces are the one case a depth buffer cannot
+        // decide. What that looked like was a narrow vertical strip on the wall that changed its mind
+        // every time the camera moved, wherever the conduit crossed a rib: sixteen of them down this
+        // corridor. It read as a renderer fault and it was a coordinate.
+        //
+        // Ground.Audit finds these now — see Ground.Level, which surveys the building with every room
+        // standing and reports faces that are level. This is the pair it was written for.
         foreach (var side in new[] { -1f, 1f })
             root.Children.Add(Fabric.Slab(
                 new Vector3(0.07f, 0.07f, Length - 0.4f),
-                new Vector3(side * (half - 0.055f), 1.62f, Length / 2f),
+                new Vector3(side * (half - 0.085f), 1.62f, Length / 2f),
                 rib,
                 "conduit",
                 Finish.Close));

@@ -75,23 +75,43 @@ internal static class Models
         var materials = new Dictionary<string, Material>(StringComparer.Ordinal);
         var edges = new List<Vector3>();
 
-        foreach (var child in root.Children)
+        // Depth first, and it used to be one level.
+        //
+        // A `.glb` loads as the node tree the file describes, and it did not always: it used to arrive as
+        // a flat list of drawables directly under the root, and this walked that list. What changed under
+        // it is that a mesh of several primitives is now a node *above* them — the station is one mesh
+        // called "drum" with fifteen primitives on it — so every material in this file went from being a
+        // child of the root to being a grandchild, and the dictionary came back empty. What that looks
+        // like is not a missing texture but `no material 'relay.hull' in the model — it has`, thrown out
+        // of the film's constructor, with the list of what it does have ending in nothing.
+        Collect(root, Matrix4x4.Identity);
+
+        void Collect(Node parent, Matrix4x4 above)
         {
-            if (child is not MeshNode { Mesh: { } geometry } node)
-                continue;
+            foreach (var child in parent.Children)
+            {
+                // Composed child-first, which is the order System.Numerics' row-vector convention wants.
+                // The root's own transform is deliberately not in it: these edges hang on a LineNode that
+                // is a sibling of the geometry, so they belong in the root's space and not the world's.
+                var here = child.LocalTransform * above;
 
-            if (node.Material.Name is { } name)
-                materials[name] = node.Material;
+                if (child is MeshNode { Mesh: { } geometry } node)
+                {
+                    if (node.Material.Name is { } name)
+                        materials[name] = node.Material;
 
-            // Every material was authored with backface culling on except the inside of the docking
-            // bay, and glTF carries that across as doubleSided. Turning it into a cull mode is what
-            // makes it mean anything: a closed hull drops its far side, and the one surface that is a
-            // tube you look down keeps both of its.
-            node.Material.Cull = node.Material.DoubleSided ? CullMode.None : CullMode.Back;
+                    // Every material was authored with backface culling on except the inside of the
+                    // docking bay, and glTF carries that across as doubleSided. Turning it into a cull
+                    // mode is what makes it mean anything: a closed hull drops its far side, and the one
+                    // surface that is a tube you look down keeps both of its.
+                    node.Material.Cull = node.Material.DoubleSided ? CullMode.None : CullMode.Back;
 
-            // Into the root's space, since that is where the LineNode carrying them will hang.
-            foreach (var end in geometry.GetEdges(CreaseDegrees))
-                edges.Add(Vector3.Transform(end, node.LocalTransform));
+                    foreach (var end in geometry.GetEdges(CreaseDegrees))
+                        edges.Add(Vector3.Transform(end, here));
+                }
+
+                Collect(child, here);
+            }
         }
 
         return new Model { Root = root, Materials = materials, Edges = [.. edges] };

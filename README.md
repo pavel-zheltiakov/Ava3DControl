@@ -1,6 +1,7 @@
 # Ava3DControl · 12.1.0-preview.11
 
-A 3D viewport control for [Avalonia](https://avaloniaui.net/). Metallic-roughness PBR, shadows, glTF loading and
+A 3D viewport control for [Avalonia](https://avaloniaui.net/). Metallic-roughness PBR, shadows, skeletal animation,
+glTF loading and
 triangle-accurate picking, in one binary that renders through Metal, Vulkan, OpenGL, WebGL 2 or the CPU —
 chosen at runtime from whatever the host can offer.
 
@@ -89,7 +90,8 @@ call:
 
 - One light casts shadows. A point light shadows a cone aimed at the scene rather than all around
   itself, and there are no cascades, so one map covers the casting geometry.
-- No animation or skinning.
+- Skinning and morph targets are solved on the CPU, so a moving character re-uploads its vertices.
+- Two layers of blending at a time. There is no blend tree and no state graph.
 - Transparency is ordered per object, not per triangle.
 - Binary .glb only.
 - Android builds but has not been run on a device.

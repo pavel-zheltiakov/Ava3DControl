@@ -51,7 +51,7 @@ internal sealed class Rounds
         float Ground,
         EnvironmentLight? Probe = null,
         Action<float>? Live = null,
-        (float Near, float Far, Vector3 Colour)? Air = null)
+        (float Near, float Far, Vector3 Colour, float Stop)? Air = null)
     {
         /// <summary>The room's plan, in world metres. Taken from the geometry rather than written down,
         /// for the reason <see cref="Story.Ground"/> gives: a second description of a room's size is a
@@ -141,6 +141,9 @@ internal sealed class Rounds
         Rotunda rotunda,
         Gallery gallery,
         Studio studio,
+#if !AVA3D_FROM_PACKAGE
+        Exhibits exhibits,
+#endif
         PatternShop shop,
         Planetarium dome,
         Link link,
@@ -213,6 +216,26 @@ internal sealed class Rounds
                 0.030f, 0.018f,
                 Live: _ => studio.Slide(0f)),
 
+#if !AVA3D_FROM_PACKAGE
+            // The hall of exhibits, and the only room on this list that is not on the route.
+            //
+            // <b>It is the one place the "no branch" rule above is bent, and it is worth saying how far.</b>
+            // The building switchbacks and does not fork, which is what lets a neighbourhood be a window of
+            // three on this list. This room is a dead end off the studio's east wall, so the studio now has
+            // two ways out — and a visitor standing in the studio gets this room and the gallery lit, and
+            // not the pattern shop through its north door. What that costs is one dark doorway seen from
+            // one room; what leaving it off the list costs is a door that opens onto empty space, which is
+            // what it did.
+            //
+            // Its Live runs the turntable, because an exhibit nobody is in the room for does not need to be
+            // animated — and this is the only room in the building where "animated" means three skinned
+            // rigs rather than a drum turning.
+            new Quarter(Deck.ExhibitsRoom,
+                [exhibits.Key.Light, exhibits.Fill.Light, exhibits.Way.Light],
+                0.030f, 0.018f,
+                Live: seconds => exhibits.Show(seconds)),
+
+#endif
             // The pattern shop, and the only room in the building with an exhibit that has to be driven
             // for the picture to be right rather than for it to be alive: the flipbook shows frame zero
             // until somebody advances it, and a sixteen-cell sheet stopped on its first cell is a sprite
@@ -283,8 +306,15 @@ internal sealed class Rounds
             // Alarm.Haze — and the free walk is the one place somebody can stand at the lounge end of it
             // and look the whole twenty-one metres down, which is the shot the fog was put there for and
             // the one the film only ever takes while running.
+            // <b>And the stop, which the free walk was not taking.</b> Hall.Air carries an exposure
+            // because in this corridor the two are one decision — the chapter that walks it stops the
+            // camera down a stop and a third, because a man leaving a lit lounge for a dark passage is a
+            // camera closing. This called the three-argument overload, which defaults the exposure to one,
+            // so the corridor was the only place in the free walk photographed wide open: its own walls
+            // looked right and the doorway at the end of it was a rectangle of clipped white with nothing
+            // in it. It read as a light with no falloff and it was a missing argument.
             new Quarter(Deck.CorridorRoom, [.. corridor.Lights], 0.030f, 0.015f,
-                Air: (2f, 20f, new Vector3(0.26f, 0.115f, 0.085f))),
+                Air: (2f, 20f, new Vector3(0.26f, 0.115f, 0.085f), 0.82f)),
 
             // <b>The star is in this room's list and it is not a mistake.</b> The window is one open
             // doorway away, and while it is drawn the planet on the far side of it is drawn too — so the
@@ -520,7 +550,7 @@ internal sealed class Rounds
             // rebuilt every frame — see Hall.Ambient(float, float), which mutates in place for exactly
             // that reason and is the only thing in this method that can afford to be asserted.
             if (quarter.Air is { } air)
-                _hall.Air(air.Near, air.Far, air.Colour);
+                _hall.Air(air.Near, air.Far, air.Colour, air.Stop);
             else
                 _hall.Clear();
         }

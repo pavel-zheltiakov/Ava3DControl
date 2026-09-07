@@ -72,6 +72,36 @@ internal static class Deck
     public static readonly Vector3 Screens = new(1f, 0f, 31f);
 
     /// <summary>
+    /// The hall of exhibits, east of the studio, and the last room on the deck to be placed.
+    ///
+    /// <b>It goes in the exhibition half and not the second half, and that is a rule rather than a
+    /// preference.</b> The film's second half is one continuous emergency — the alarm, the walk back down
+    /// the dark building, the repair, the cut — and the lounge is the last room before it starts. Nothing
+    /// after the lounge may move, because everything after the lounge is the ending. A room added to this
+    /// film goes on the way <i>in</i>.
+    ///
+    /// The first attempt put it behind the lounge's west wall, which is blank and had nine metres of
+    /// empty deck behind it, and that was the wrong wall for exactly this reason: it is the rest room.
+    /// It is where the visitor sits down, it is the pivot the film turns on, and cutting a door in it is
+    /// changing the one room in the building that had earned the right not to change.
+    ///
+    /// So: the studio's east wall. Blank, nothing against it, and the whole deck east of the studio was
+    /// empty when the studio itself went in — see <see cref="Studio"/>, which records that the deck east
+    /// of x = 12 was free and took nine metres of it. This takes the next nine. The doorway is on the two
+    /// rooms' shared centre line at z 25, which is a metre and a half short of the studio's north-east
+    /// corner: near enough to the way out that the visitor reaches it without re-crossing the room he has
+    /// just been shown, which is the one thing a dead end off a room full of exhibits must not cost.
+    ///
+    /// <b>The x is 24.025 and not 23.75, and the 275 mm is the whole point.</b> At a round 23.75 this
+    /// room's west wall ended at x 19.25 and the studio's east wall began at x 19.25 — two faces exactly
+    /// level, which is the one case a depth buffer cannot decide, and what it looks like is a strip of
+    /// wall that changes its mind every time the camera moves. Every wall in this building interpenetrates
+    /// the wall it meets rather than abutting it, for exactly this reason; see <see cref="Studio"/>, which
+    /// records the same 25 mm against the gallery. This one overlaps by 225.
+    /// </summary>
+    public static readonly Vector3 Exhibits = new(24.025f, 0f, 25f);
+
+    /// <summary>
     /// The studio, east of the gallery's north half — and the first room in the building that is not on
     /// the way to anywhere the plan already went.
     ///
@@ -249,6 +279,7 @@ internal static class Deck
     public const string ClockRoom = "clock";
     public const string LinkRoom = "link";
     public const string ScreensRoom = "screens";
+    public const string ExhibitsRoom = "exhibits";
     public const string CorridorRoom = "corridor";
     public const string EngineRoom = "engine";
     public const string IlluminatorRoom = "illuminator";

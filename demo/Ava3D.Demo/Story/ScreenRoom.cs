@@ -201,10 +201,11 @@ internal sealed class ScreenRoom
         south.Position = new Vector3(0f, 0f, -halfDepth);
         root.Children.Add(south);
 
-        var west = Fabric.Wall(Depth, Deck.Ceiling, Deck.WallThickness, panel);
+var west = Fabric.Wall(Depth, Deck.Ceiling, Deck.WallThickness, panel);
         west.Position = new Vector3(-halfWidth, 0f, 0f);
         west.RotationDegrees = new Vector3(0f, 90f, 0f);
         root.Children.Add(west);
+
 
         Alcove(root);
 
