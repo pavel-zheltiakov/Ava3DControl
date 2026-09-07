@@ -426,8 +426,24 @@ internal sealed class Rounds
             // The clock room, which the film leaves dark twice over — its lamp dimmed and its sun faded
             // out. The sun is why this is here rather than in the quarter's own Live: a directional light
             // is not a Lamp, and nothing else in this method would go looking for one.
+            //
+            // <b>And the daylight is 0.6, not 1.</b> The sky behind that window is a flat panel whose
+            // colour is this number — at full it is (1.00, 0.97, 0.90), which is as bright as a surface
+            // gets and has no headroom above it at all. In the film that is right, because the chapter in
+            // that room is sunlit and the eye is in the same room as the window. In the free walk it is
+            // not: the sun is a directional light and only shines while the tower is the room the visitor
+            // is standing in, so from anywhere else the tower is dark and its window is a rectangle of
+            // pure white with a hard edge — which is what a clipped highlight looks like and what it was
+            // reported as. Three-fifths puts the sky at 0.62: still the brightest thing any window in the
+            // building shows, and with somewhere left to go.
+            //
+            // <b>Its own colour is the only lever there is</b>, and that is worth knowing before anybody
+            // reaches for a different one. The panel is ShadingModel.Unlit, so what it is set to is what
+            // comes out: no light reaches it, no tone curve compresses it and no exposure stops it down.
+            // The corridor next door was blown for the opposite reason and was fixed by a stop — see the
+            // Air on its quarter — and the same fix here would have done nothing at all.
             tower.Door.Dim(1f);
-            tower.Daylight(1f);
+            tower.Daylight(0.6f);
 
             foreach (var lamp in link.All)
                 lamp.Dim(1f);
