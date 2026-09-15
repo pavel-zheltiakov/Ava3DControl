@@ -2,10 +2,7 @@
 :root {
   --bg: #0f1219; --bg-alt: #131822; --panel: #151a23; --line: #232a36;
   --text: #dbe0ea; --dim: #8f98a9; --accent: #7fd8a0; --code: #cbd4e4;
-  --codebg: #10141c; --bar: 56px;
-  /* header.css centres the bar's contents on these. They are .shell's width and .side's own
-     padding, so the brand sits directly above the first entry in the table of contents. */
-  --bar-width: 1360px; --bar-pad: 14px;
+  --codebg: #10141c;
 }
 @media (prefers-color-scheme: light) {
   :root {
@@ -17,56 +14,76 @@
 * { box-sizing: border-box; }
 body {
   margin: 0; background: var(--bg); color: var(--text);
-  font: 15px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
 
 /* The top bar lives in ../header.css — the same file, the same markup and the same class names as the
    landing page. It reads --bar and the palette above and nothing else. */
 
-/* ---- shell ---- */
-.shell { display: grid; grid-template-columns: 264px minmax(0, 1fr); max-width: 1360px; margin: 0 auto; }
-/* Exactly one viewport tall and sticky, so the panel is always a full-height column rather than a
-   stripe that stops wherever its contents happened to end. It scrolls itself when the open group is
-   long; the page scrolls independently. */
+/* ---- reference layout ---- */
+[hidden] { display: none !important; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.skip-link { position: fixed; left: 16px; top: -100px; z-index: 40; padding: 10px 16px; background: var(--panel); }
+.skip-link:focus { top: 12px; }
+.shell { display: grid; grid-template-columns: 300px minmax(0, 1fr) 220px; max-width: 1680px; margin: 0 auto; }
 .side {
   border-right: 1px solid var(--line); background: var(--bg-alt);
-  padding: 20px 14px 40px;
+  padding: 24px 16px 40px;
   position: sticky; top: var(--bar); align-self: start;
-  height: calc(100vh - var(--bar)); overflow-y: auto;
+  height: calc(100vh - var(--bar)); overflow-y: auto; overscroll-behavior: contain;
+  scrollbar-width: thin; scrollbar-color: var(--line) transparent;
 }
-main { min-width: 0; padding: 32px 36px 72px; }
+main { min-width: 0; padding: 44px clamp(24px, 3vw, 56px) 80px; overflow-wrap: anywhere; }
+.article-side { position: sticky; top: var(--bar); align-self: start; max-height: calc(100vh - var(--bar)); overflow-y: auto; padding: 44px 20px 32px 8px; }
+.article-toc p { margin-bottom: 14px; font-size: 1rem; font-weight: 600; }
+.article-toc ul { list-style: none; margin: 0; padding: 0; }
+.article-toc li { margin: 0; }
+.article-toc a { display: block; padding: 5px 12px; border-left: 2px solid var(--line); color: var(--dim); text-decoration: none; font-size: 0.875rem; }
+.article-toc a:hover, .article-toc a.current-member { color: var(--accent); border-left-color: var(--accent); }
+.sidebar-toggle { display: none; }
 
-/* ---- table of contents ---- */
-.toc a { color: var(--dim); text-decoration: none; display: block; }
-.toc a:hover { color: var(--text); }
-.toc a.current { color: var(--accent); font-weight: 600; }
-.toc-top { padding: 6px 10px; font-size: 13px; font-weight: 600; }
-.group { border-top: 1px solid var(--line); }
-.group:first-of-type { border-top: none; }
-.group > summary {
-  cursor: pointer; list-style: none; padding: 8px 10px;
-  font-size: 12px; font-weight: 650; letter-spacing: 0.04em; text-transform: uppercase;
-  color: var(--dim); user-select: none;
-}
-.group > summary::-webkit-details-marker { display: none; }
-.group > summary::before { content: "›"; display: inline-block; width: 14px; color: var(--line); font-weight: 400; }
-.group[open] > summary::before { transform: rotate(90deg); }
-.group > summary:hover { color: var(--text); }
-.group > summary:hover::before { color: var(--dim); }
-.group ul { list-style: none; margin: 0 0 8px; padding: 0; }
-.group > ul > li > a { padding: 4px 10px 4px 24px; font-size: 13px; border-left: 2px solid transparent; }
-.group > ul > li > a.current { border-left-color: var(--accent); background: var(--panel); }
-.sub { margin: 2px 0 6px !important; }
-.sub a { padding: 3px 10px 3px 36px; font-size: 12px; }
+/* ---- API tree ---- */
+.toc { font-size: 0.875rem; line-height: 1.5; }
+.api-toc { display: flex; flex-direction: column; height: 100%; }
+.api-toc > :not(#api-tree) { flex-shrink: 0; }
+#api-tree { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.toc-heading { color: var(--text); font-size: 1rem; font-weight: 600; margin: 0 8px 18px; }
+.toc a { color: var(--dim); text-decoration: none; display: block; overflow-wrap: anywhere; }
+.toc a:hover { color: var(--text); background: var(--panel); }
+.toc a.current, .toc a.current-member { color: var(--accent); font-weight: 600; background: var(--panel); border-left-color: var(--accent); }
+.toc-top { padding: 8px 12px; margin-bottom: 12px; border-left: 2px solid transparent; }
+.api-search { margin: 0 8px 16px; }
+.api-search label { display: block; margin-bottom: 6px; color: var(--dim); }
+.api-search input { width: 100%; min-width: 0; padding: 9px 10px; font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--dim); border-radius: 4px; }
+.api-search input::placeholder { color: var(--dim); }
+.toc details > summary { cursor: pointer; list-style: none; position: relative; padding: 7px 8px 7px 26px; user-select: none; overflow-wrap: anywhere; }
+.toc details > summary::-webkit-details-marker { display: none; }
+.toc details > summary::before { content: ""; position: absolute; left: 10px; top: 14px; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(-45deg); opacity: 0.7; }
+.toc details[open] > summary::before { transform: rotate(45deg); top: 12px; }
+.toc summary:hover { background: var(--panel); }
+.group { margin-top: 4px; }
+.group > summary { color: var(--text); font-weight: 600; }
+.toc ul { list-style: none; padding: 0; margin: 0; }
+.toc li { margin: 0; }
+.group > ul { margin: 2px 0 10px 10px; }
+.group > ul > li > a { padding: 7px 12px; border-left: 2px solid transparent; }
+.type-node > summary { color: var(--dim); }
+.type-node[data-current] > summary { color: var(--text); }
+.type-members { border-left: 1px solid var(--line); margin: 2px 0 8px 16px; padding-left: 4px; }
+.type-overview { padding: 7px 10px; border-left: 2px solid transparent; }
+.member-group > summary { color: var(--dim); }
+.api-member a { padding: 6px 8px 6px 14px; border-left: 2px solid transparent; }
+.filter-status { margin: 16px 8px; color: var(--dim); }
 
 /* ---- prose ---- */
-h1 { font-size: 30px; letter-spacing: -0.02em; margin: 0 0 16px; }
-h2 { font-size: 18px; margin: 40px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--line); scroll-margin-top: calc(var(--bar) + 12px); }
-h3 { font-size: 15px; margin: 24px 0 8px; }
+h1 { font-size: 2.5rem; line-height: 1.2; letter-spacing: -0.02em; margin: 0 0 16px; scroll-margin-top: calc(var(--bar) + 20px); }
+h2 { font-size: 1.65rem; line-height: 1.3; margin: 40px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--line); scroll-margin-top: calc(var(--bar) + 12px); }
+h3 { font-size: 1.125rem; margin: 24px 0 8px; }
 p { margin: 0 0 14px; }
 a { color: var(--accent); }
-.crumb { color: var(--dim); font-size: 13px; margin-bottom: 8px; }
+.crumb { color: var(--dim); font-size: 0.875rem; margin-bottom: 8px; }
 .crumb a { color: var(--dim); }
+.type-meta { color: var(--dim); font-size: 0.875rem; margin: 12px 0 20px; }
 .lede, .blurb { color: var(--dim); }
 .blurb { margin-top: -4px; }
 code {
@@ -78,7 +95,8 @@ pre {
   background: var(--codebg); border: 1px solid var(--line); border-radius: 6px;
 }
 pre code { color: var(--code); white-space: pre; }
-pre.decl { font-size: 14px; }
+pre.decl { font-size: 0.875rem; }
+pre.decl code { white-space: pre-wrap; overflow-wrap: anywhere; }
 ul, ol { margin: 0 0 14px; padding-left: 22px; }
 li { margin-bottom: 6px; }
 blockquote {
@@ -156,13 +174,29 @@ a.term-link:hover { color: var(--accent); border-bottom-color: var(--accent); }
 .term .where { font-size: 13.5px; color: var(--dim); }
 .term .where code { font-size: 0.92em; }
 
-/* ---- code colouring ----
-   Three classes, applied by hand in the fragments. A tokeniser would be a build step, and the point
-   of this site is that there is not one. */
-pre .k { color: var(--accent); }
-pre .c { color: var(--dim); font-style: italic; }
-pre .s { color: #d3a76a; }
-@media (prefers-color-scheme: light) { pre .s { color: #9a5b12; } }
+/* Syntax colors affect tokens only, preserving the shared code layout and copyable whitespace.
+   The short classes keep older guide fragments colored when JavaScript is disabled. */
+:root {
+  --syntax-keyword: #c9a2f3; --syntax-type: #82c7f5; --syntax-string: #ecc48d;
+  --syntax-number: #f7a278; --syntax-comment: #99a8bd; --syntax-function: #82dacb;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    --syntax-keyword: #7938ad; --syntax-type: #075985; --syntax-string: #886012;
+    --syntax-number: #b33f23; --syntax-comment: #586477; --syntax-function: #087460;
+  }
+}
+pre .k, pre .hljs-keyword, pre .hljs-literal, pre .hljs-meta { color: var(--syntax-keyword); }
+pre .hljs-type, pre .hljs-built_in, pre .hljs-attr, pre .hljs-attribute, pre .hljs-variable,
+pre .hljs-title.class_ { color: var(--syntax-type); }
+pre .hljs-title, pre .hljs-name, pre .hljs-selector-tag { color: var(--syntax-function); }
+pre .s, pre .hljs-string, pre .hljs-regexp { color: var(--syntax-string); }
+pre .hljs-number, pre .hljs-symbol { color: var(--syntax-number); }
+pre .c, pre .hljs-comment { color: var(--syntax-comment); font-style: italic; }
+pre .hljs-subst { color: var(--code); }
+pre a.api-type-link { color: var(--syntax-type); text-decoration: underline; text-decoration-color: var(--dim); text-underline-offset: 0.18em; }
+pre a.api-type-link:hover, pre a.api-type-link:focus-visible { color: var(--accent); text-decoration-color: currentColor; }
+pre a.api-type-link span { color: inherit; }
 
 /* ---- overview cards ---- */
 .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; margin-bottom: 8px; }
@@ -175,18 +209,22 @@ pre .s { color: #d3a76a; }
 .card p { margin: 0; font-size: 13px; color: var(--dim); }
 
 /* ---- member tables ---- */
-table.members { width: 100%; border-collapse: collapse; margin-bottom: 14px; display: block; overflow-x: auto; }
-table.members th { text-align: left; font-size: 12px; color: var(--dim); font-weight: 600; padding: 6px 12px 6px 0; }
-table.members td { vertical-align: top; padding: 12px 16px 12px 0; border-top: 1px solid var(--line); }
-table.members td:first-child { width: 40%; min-width: 240px; }
+table.members { width: 100%; table-layout: fixed; border-collapse: collapse; margin: 18px 0 28px; font-size: 0.9375rem; }
+table.members th { text-align: left; color: var(--text); font-size: 0.875rem; font-weight: 600; background: var(--bg-alt); padding: 10px 14px; border: 1px solid var(--line); }
+table.members td { vertical-align: top; padding: 14px; border: 1px solid var(--line); overflow-wrap: anywhere; }
+table.members th:first-child { width: 42%; }
 table.members td p:last-child { margin-bottom: 0; }
-table.members pre { margin: 0; background: none; border: none; padding: 0; }
+table.members pre { margin: 0; background: none; border: none; padding: 0; overflow: visible; }
+table.members pre code { white-space: pre-wrap; overflow-wrap: anywhere; }
+table.members tr { scroll-margin-top: calc(var(--bar) + 20px); }
+table.members tr:target { background: var(--bg-alt); outline: 2px solid var(--accent); outline-offset: -2px; }
+table.type-index th:first-child { width: 32%; }
 dl.params { margin: 8px 0 0; }
 dl.params dt { font-size: 13px; margin-top: 6px; }
 dl.params dd { margin: 0 0 0 16px; color: var(--dim); }
 dl.params dd p { margin-bottom: 4px; }
 .returns { margin-top: 8px; }
-.returns span {
+.returns > span {
   display: inline-block; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em;
   color: var(--dim); margin-right: 8px;
 }
@@ -222,19 +260,25 @@ footer {
   text-align: center;
 }
 
-/* ---- narrow ----
-   The panel stops being a column and becomes a block above the content. Every group is still
-   collapsible, which is what keeps it from pushing the page off the screen. */
-
-/* header.css wraps the bar onto two rows here, and everything that scrolls to an anchor subtracts
-   --bar. It has to be corrected from this file, which loads after it. */
-@media (max-width: 860px) { :root { --bar: 94px; } }
-
+/* Keep the topic tree useful on laptops, and behind a toggle on narrow screens. */
+@media (max-width: 1200px) {
+  .shell { grid-template-columns: 280px minmax(0, 1fr); }
+  .article-side { display: none; }
+}
 @media (max-width: 900px) {
-  .shell { grid-template-columns: 1fr; }
-  .side {
-    position: static; height: auto; border-right: none;
-    border-bottom: 1px solid var(--line); padding-bottom: 12px;
-  }
-  main { padding: 24px 20px 56px; }
+  .shell { grid-template-columns: minmax(0, 1fr); }
+  .side { position: static; height: auto; max-height: 60vh; border-right: none; border-bottom: 1px solid var(--line); padding: 16px; }
+  .has-doc-nav .side { display: none; }
+  .has-doc-nav .side.is-open { display: block; }
+  .sidebar-toggle { display: block; width: 100%; padding: 12px 20px; text-align: left; font: inherit; font-weight: 600; color: var(--accent); background: var(--bg-alt); border: 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+  main { padding: 28px 20px 56px; }
+  h1 { font-size: 2rem; }
+}
+@media (max-width: 540px) {
+  table.members, table.members tbody, table.members tr, table.members td { display: block; width: 100%; }
+  table.members thead { display: none; }
+  table.members tr { border: 1px solid var(--line); margin-bottom: 12px; }
+  table.members td { border: 0; }
+  table.members td:first-child { background: var(--bg-alt); padding-bottom: 10px; }
+  table.members td + td { border-top: 1px solid var(--line); }
 }

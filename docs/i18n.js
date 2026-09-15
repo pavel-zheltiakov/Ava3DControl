@@ -20,9 +20,9 @@
  *   fb.*         the feedback popup
  *   hero.*       the first screen
  *   story.*      the fourteen slides — `.h` is a heading, `.p` the paragraph under it
- *   concepts.*   the diagram section and the three guide cards
+ *   concepts.*   the diagram section and the guide cards
  *   book.*       the invitation to the book
- *   features.*   the six cards
+ *   features.*   the capability cards
  *   measured.*   the table
  *   start.*      the quick start
  *   limits.*     what it does not do

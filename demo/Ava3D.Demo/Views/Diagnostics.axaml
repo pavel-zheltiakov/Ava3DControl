@@ -168,10 +168,12 @@
         Features is under the rule too and belongs to neither, which is why it sits below both with a gap
         above it.
     -->
-    <!-- 420 to match the notes panel above it in the shell, since the two share a column. -->
-    <Border Padding="16,13" MinWidth="330" MaxWidth="420"
-            Background="#D9141821" CornerRadius="8"
-            BoxShadow="0 4 16 0 #40000000">
+    <!-- 420 to match the notes card above it in the shell, since the two share a column; and the same card,
+         from Shell.axaml, so the two read as one set. -->
+    <Border Padding="16,14" MinWidth="330" MaxWidth="420"
+            Background="{StaticResource Shell.Card}" CornerRadius="6"
+            BorderBrush="{StaticResource Shell.CardBorder}" BorderThickness="1"
+            BoxShadow="0 6 20 0 #40000000">
         <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
               Grid.IsSharedSizeScope="True">
 

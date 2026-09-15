@@ -8,9 +8,11 @@ using Ava3D.Demo.Scenes;
 using Ava3D.Demo.Story;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
+using Avalonia.Media;
 using Avalonia.Threading;
 
 namespace Ava3D.Demo.Views;
@@ -18,10 +20,27 @@ namespace Ava3D.Demo.Views;
 public partial class MainView : UserControl
 {
     private Ava3DView _view = null!;
-    private ComboBox _sceneList = null!, _engineList = null!;
+    private Ava3DOverlay _hud = null!;
+    private ComboBox _engineList = null!;
+    private SceneBrowser _browser = null!;
 
-    /// <summary>The steppers either side of the scene list. Held because they are disabled with it.</summary>
+    /// <summary>The steppers beside the menu button. Held because they are disabled with the browser.</summary>
     private Button _prevButton = null!, _nextButton = null!;
+
+    private ToggleButton _menuToggle = null!;
+    private TextBlock _topicName = null!, _sceneName = null!;
+
+    /// <summary>The parts <see cref="Lay"/> moves about.</summary>
+    private Grid _stage = null!;
+
+    private WrapPanel _tools = null!;
+    private Border _pane = null!, _scrim = null!;
+
+    /// <summary>
+    /// Whether the browser sits beside the picture rather than over it. Null until the first layout has said
+    /// how wide the window is.
+    /// </summary>
+    private bool? _docked;
     private ToggleSwitch _autoToggle = null!, _storyToggle = null!, _soundToggle = null!;
     private ToggleSwitch _shadowsToggle = null!;
 
@@ -97,6 +116,13 @@ public partial class MainView : UserControl
 
     private DemoScene _current = null!;
     private Scene _currentScene = null!;
+
+    /// <summary>
+    /// Scenes built ahead of the click, while this view is on screen. Null for a measured run, which builds on
+    /// demand the way it always has so that no probe number is taken beside a thread building sixty scenes.
+    /// See <see cref="ScenePrebuilder"/>.
+    /// </summary>
+    private ScenePrebuilder? _prebuilder;
 
     /// <summary>
     /// The film recorder, when <c>AVA3D_FILM</c> asked for one, and null every other time the demo runs.
@@ -195,12 +221,19 @@ public partial class MainView : UserControl
            host      : {HostPlatform.Describe(info.Device)}, {RuntimeInformation.OSArchitecture.ToString().ToLowerInvariant()}, {Cores()}
            size      : {info.Size}
            perf      : {info.FramesPerSecond:F1} fps, {info.FrameMilliseconds:F2} ms/frame, {info.RenderMilliseconds:F2} ms/render, {info.FramesRendered} frames
+           timing    : median {info.MedianFrameMilliseconds:F3}, p95 {info.P95FrameMilliseconds:F3} ms/frame; snapshot CPU {info.ScenePreparationMilliseconds:F3} ms; GPU {info.GpuMilliseconds?.ToString("F3") ?? "unavailable"} ms
+           completion: median {info.MedianCompletedMilliseconds?.ToString("0.000") ?? "disabled"}, p95 {info.P95CompletedMilliseconds?.ToString("0.000") ?? "disabled"} ms CPU+GPU
+           GPU window: median {info.MedianGpuMilliseconds?.ToString("0.000") ?? "unavailable"}, p95 {info.P95GpuMilliseconds?.ToString("0.000") ?? "unavailable"} ms; depth bytes {info.DepthMemoryBytes?.ToString() ?? "unavailable"}
+           environment: {info.EnvironmentStatus}
+           material  : {info.DebugView}; {(info.LinearHdr ? "linear HDR" : "compatibility colour")}; {string.Join("; ", info.MaterialDiagnostics)}
+           pacing    : {info.PacingSummary ?? "uncapped, nothing late"} · repaint wait {info.RepaintWaitMilliseconds:F1} ms, worst {info.LongestRepaintWaitMilliseconds:F0} ms
            scene     : {OpenedScene}
            geometry  : {info.DrawCalls} draws, {info.Triangles:N0} triangles{(info.CullingSummary is { } c ? $" · culled {c}" : "")}
            snapshot  : {info.SceneRebuildSummary ?? "not rebuilt — the scene is static"}
-           shadow    : {info.ShadowSummary ?? "none"}
+           contact   : {info.ContactOcclusionStatus}
+           shadow    : {info.ShadowedLights} lights, {info.ShadowUpdates} refreshes; {info.ShadowSummary ?? "none"}; {info.ShadowError ?? "no pass errors"}
            sampling  : {info.SampleCount} sample/pixel at {info.RenderScale:F2}x render scale{(info.NormalMapsDropped > 0 ? $" · {info.NormalMapsDropped} normal maps dropped for want of tangents" : "")}
-           textures  : {info.Textures ?? "(none)"}
+           textures  : {info.Textures ?? "(none)"}; resident bytes {info.TextureMemoryBytes?.ToString() ?? "unavailable"}
            backends  : {string.Join(", ", info.AvailableBackends.Select(b => b.ToString()))}
            features  : {Features(info)}
            notice    : {DescribeNotice(info)}
@@ -271,8 +304,16 @@ public partial class MainView : UserControl
         AvaloniaXamlLoader.Load(this);
 
         _view = this.FindControl<Ava3DView>("View")!;
-        _sceneList = this.FindControl<ComboBox>("SceneList")!;
+        _hud = this.FindControl<Ava3DOverlay>("Hud")!;
+        _browser = this.FindControl<SceneBrowser>("Browser")!;
         _engineList = this.FindControl<ComboBox>("EngineList")!;
+        _menuToggle = this.FindControl<ToggleButton>("MenuToggle")!;
+        _topicName = this.FindControl<TextBlock>("TopicName")!;
+        _sceneName = this.FindControl<TextBlock>("SceneName")!;
+        _stage = this.FindControl<Grid>("Stage")!;
+        _tools = this.FindControl<WrapPanel>("Tools")!;
+        _pane = this.FindControl<Border>("Pane")!;
+        _scrim = this.FindControl<Border>("Scrim")!;
         _autoToggle = this.FindControl<ToggleSwitch>("AutoToggle")!;
         _storyToggle = this.FindControl<ToggleSwitch>("StoryToggle")!;
         _soundToggle = this.FindControl<ToggleSwitch>("SoundToggle")!;
@@ -295,10 +336,36 @@ public partial class MainView : UserControl
         _stepForward = this.FindControl<Border>("StepForward")!;
         _stepBack = this.FindControl<Border>("StepBack")!;
 
-        // Numbered, because twenty-six is more than a list you can hold in your head, and the number is
-        // what tells you how far through it you are without opening it.
-        _sceneList.ItemsSource = _catalog.Select((s, i) => $"{i + 1}.  {s.Title}").ToArray();
-        _sceneList.SelectionChanged += (_, _) => Want(_sceneList.SelectedIndex);
+        // The catalogue's topics over the one list the rest of the shell indexes. Both run group after group,
+        // so the running count is the index — see DemoCatalog.Scenes.
+        var topics = new List<SceneBrowser.Topic>();
+        var next = 0;
+
+        foreach (var group in DemoCatalog.Groups)
+        {
+            var scenes = new List<SceneBrowser.Entry>();
+
+            for (var i = 0; i < group.Scenes.Count; i++, next++)
+                scenes.Add(new SceneBrowser.Entry(next, _catalog[next].Title, _catalog[next].Described.Summary));
+
+            topics.Add(new SceneBrowser.Topic(group.Title, group.Icon, scenes));
+        }
+
+        _browser.Fill(topics);
+
+        _browser.Picked += Want;
+
+        // A tap on a scene is somebody who has found it, so a browser lying over the picture gets out of the
+        // way. Beside the picture it stays: nothing is behind it.
+        _browser.Chosen += () =>
+        {
+            if (_docked == false)
+                _menuToggle.IsChecked = false;
+        };
+
+        _menuToggle.IsCheckedChanged += (_, _) => OnMenuToggled();
+        _scrim.PointerPressed += (_, _) => _menuToggle.IsChecked = false;
+        SizeChanged += (_, _) => Lay();
 
         _prevButton = this.FindControl<Button>("PrevButton")!;
         _nextButton = this.FindControl<Button>("NextButton")!;
@@ -347,6 +414,23 @@ public partial class MainView : UserControl
                 System.Globalization.NumberStyles.Float,
                 System.Globalization.CultureInfo.InvariantCulture, out var overSample))
             _view.RenderScale = overSample;
+
+        // AVA3D_MAXFPS, for the same reason: a frame-rate ceiling is a claim about how often the view
+        // draws, and the probe's own frames-a-second line is what checks it. Not a preference either —
+        // an application sets MaxFrameRate from what it knows about the screen it is on.
+        if (double.TryParse(
+                Environment.GetEnvironmentVariable("AVA3D_MAXFPS"),
+                System.Globalization.NumberStyles.Float,
+                System.Globalization.CultureInfo.InvariantCulture, out var maxFps))
+            _view.MaxFrameRate = maxFps;
+
+        // AVA3D_ONDEMAND, the other half of the same question. A ceiling says how often the view may draw;
+        // this says whether it draws at all when nothing has changed, and the two are independent. The
+        // demo is a poor advertisement for it — most of these scenes animate, and a scene that animates is
+        // a scene that changed — which is exactly why it is worth being able to point the probe at the
+        // ones that do not.
+        if (Environment.GetEnvironmentVariable("AVA3D_ONDEMAND") == "1")
+            _view.RenderTrigger = RenderTrigger.OnDemand;
 
         // Before the first selection, because Select reads it to decide what to build. Assigned without
         // the handler attached, so restoring the setting is not itself a change to be acted on.
@@ -399,12 +483,7 @@ public partial class MainView : UserControl
 
         // AVA3D_SCENE picks a starting scene by index or by name, so a probe run can land on the one it
         // wants to measure without anyone clicking.
-        _sceneList.SelectedIndex = StartingScene();
-
-        // Belt and braces: the assignment above raises SelectionChanged only when it changes something,
-        // and a demo that opens on an empty viewport because the index was already right is a silly way
-        // to lose an afternoon.
-        Want(_sceneList.SelectedIndex);
+        Want(StartingScene());
 
         _autoToggle.IsChecked = Environment.GetEnvironmentVariable("AVA3D_TOUR") == "1";
 
@@ -417,9 +496,14 @@ public partial class MainView : UserControl
         {
             RequestFrame();
             AttachWalkKeys();
+            StartPrebuilding();
         };
 
-        DetachedFromVisualTree += (_, _) => DetachWalkKeys();
+        DetachedFromVisualTree += (_, _) =>
+        {
+            DetachWalkKeys();
+            StopPrebuilding();
+        };
 
         // Once warm, say what happened. This is how the browser, Android and iOS heads get verified.
         //
@@ -592,7 +676,15 @@ public partial class MainView : UserControl
         // against, or a reel of a rotating cube that took twenty minutes to write.
         if (film.Until <= 0f)
         {
-            if (_current is not StoryScene story || story.Length <= 0f)
+            if (_current is PbrCalibrationScene)
+            {
+                film.Measure(20f);
+            }
+            else if (_current is StoryScene story && story.Length > 0f)
+            {
+                film.Measure(story.Length);
+            }
+            else
             {
                 Console.WriteLine(
                     $"[Ava3D.Demo] AVA3D_FILM records the film, and this run is on '{_current.Title}'. "
@@ -602,7 +694,6 @@ public partial class MainView : UserControl
                 return;
             }
 
-            film.Measure(story.Length);
         }
 
         if (film.AtEnd)
@@ -626,7 +717,7 @@ public partial class MainView : UserControl
 
         // Armed after the film has been moved and before the frame is asked for, so what the renderer draws
         // next is the second this is about to be filed under.
-        film.Arm(_current.Caption);
+        film.Arm(_current.Caption, _current is PbrCalibrationScene ? _view.Camera : null);
         RequestFrame();
     }
 
@@ -676,10 +767,87 @@ public partial class MainView : UserControl
         _captionBand.Tick(text, seconds);
     }
 
-    private void Step(int delta)
+    /// <summary>
+    /// One scene on or back, in catalogue order — which is the browser's order, topic after topic, so the
+    /// arrows walk the tree the reader can see.
+    /// </summary>
+    private void Step(int delta) => Want((_wanted + delta + _catalog.Count) % _catalog.Count);
+
+    /// <summary>What the bar's left half needs: the menu button, the steppers, and a breadcrumb worth reading.</summary>
+    private const double BarLeftWidth = 48 + 8 + 66 + 10 + 240 + 16;
+
+    /// <summary>Below this the browser lies over the picture instead of taking a column from it.</summary>
+    private const double DockedWidth = 900;
+
+    /// <summary>
+    /// Fits the shell to the window: the bar on one row or two, and the browser beside the picture or over it.
+    ///
+    /// Measured from this control rather than from the top level, which reports no width at all under
+    /// Avalonia.Headless — and a rule that thinks every window is a phone is how the notes panel once went
+    /// missing from every headless render.
+    ///
+    /// The bar asks the switches how wide they are rather than carrying a number: they are words, and a
+    /// word is as wide as the font the platform found for it.
+    /// </summary>
+    private void Lay()
     {
-        var next = (_sceneList.SelectedIndex + delta + _catalog.Count) % _catalog.Count;
-        _sceneList.SelectedIndex = next;
+        var width = Bounds.Width;
+        if (width <= 0)
+            return;
+
+        _tools.Measure(Size.Infinity);
+        var oneRow = width >= BarLeftWidth + _tools.DesiredSize.Width;
+
+        Grid.SetRow(_tools, oneRow ? 0 : 1);
+        Grid.SetColumn(_tools, oneRow ? 2 : 0);
+        Grid.SetColumnSpan(_tools, oneRow ? 1 : 3);
+        _tools.Margin = oneRow ? new Thickness(0, 0, 14, 0) : new Thickness(12, 0, 12, 8);
+
+        // The rules divide one line of controls into groups. Once the line wraps, a rule lands at the end of
+        // a line or the start of the next, dividing nothing from nothing, and the gaps say it better.
+        var oneLine = oneRow || width - 24 >= _tools.DesiredSize.Width;
+        foreach (var rule in _tools.Children.OfType<Border>())
+            rule.IsVisible = oneLine;
+
+        var docked = width >= DockedWidth;
+        if (docked == _docked)
+            return;
+
+        _docked = docked;
+        Grid.SetColumn(_stage, docked ? 1 : 0);
+        Grid.SetColumnSpan(_stage, docked ? 1 : 2);
+
+        // A narrow window opens with the browser shut, because over the picture it would cover the scene
+        // before anybody asked for it. A wide one opens the way it was last left.
+        var open = docked && DemoSettings.Browser;
+
+        if (_menuToggle.IsChecked == open)
+            ShowPane();
+        else
+            _menuToggle.IsChecked = open;
+    }
+
+    /// <summary>The menu button: open or shut the browser, and remember it where it is a preference.</summary>
+    private void OnMenuToggled()
+    {
+        // Beside the picture, open or shut is how somebody likes the window. Over it, the browser is shut
+        // after every pick, and remembering that would shut it on the desktop too.
+        if (_docked == true)
+            DemoSettings.Browser = _menuToggle.IsChecked == true;
+
+        ShowPane();
+    }
+
+    private void ShowPane()
+    {
+        var open = _menuToggle.IsChecked == true;
+
+        _pane.IsVisible = open;
+        _scrim.IsVisible = open && _docked == false;
+
+        // A hairline where the browser meets the picture. Over it, the scrim is the edge.
+        _pane.BorderBrush = _docked == true ? (IBrush?)this.FindResource("Shell.Divider") : null;
+        _pane.BorderThickness = new Thickness(0, 0, _docked == true ? 1 : 0, 0);
     }
 
     /// <summary>
@@ -694,20 +862,20 @@ public partial class MainView : UserControl
     {
         DemoSettings.Story = _storyToggle.IsChecked == true;
 
-        // Turning it on is asking to watch the film, so it goes to the top — and the list goes with it,
-        // because a picker reading "38. Contact" over the opening shot is the film and the label
+        // Turning it on is asking to watch the film, so it goes to the top — and the browser goes with it,
+        // because a bar reading "Showcase › Contact" over the opening shot is the film and the label
         // disagreeing about where you are. Turning it off keeps the selection, which is what the
         // paragraph above is about and is unchanged.
         if (_storyToggle.IsChecked == true)
         {
             _storyFromTop = true;
 
-            // Assigning the index raises SelectionChanged, which rebuilds — but only if it changed
-            // something, so the case where the film was already on entry one needs the call anyway.
-            if (_sceneList.SelectedIndex == 0)
+            // Want ignores the entry it already wants, so the case where the film was already on entry one
+            // needs the rebuild asked for directly.
+            if (_wanted == 0)
                 Rebuild();
             else
-                _sceneList.SelectedIndex = 0;
+                Want(0);
 
             return;
         }
@@ -808,7 +976,11 @@ public partial class MainView : UserControl
         _onScreen.Restart();
 
         OpenedScene = _catalog[index].Title;
-        _sceneTitle.Text = $"{index + 1}/{_catalog.Count}  ·  {_catalog[index].Title}";
+        _prebuilder?.Focus(index);
+        _topicName.Text = _browser.TopicOf(index)?.Title;
+        _sceneName.Text = _catalog[index].Title;
+        _browser.Show(index);
+        _sceneTitle.Text = _catalog[index].Described.Summary;
         _sceneNotes.Text = Reflow(_catalog[index].Described.Notes);
         Dress(_catalog[index].Described.Look);
 
@@ -820,11 +992,50 @@ public partial class MainView : UserControl
             return;
         }
 
+        // A scene that is still being built is left to the prebuilder, which says when it is ready — see
+        // StartPrebuilding. Until then the scene that was on screen keeps running rather than the window
+        // stopping for the length of a build. The film is not prebuilt, and neither is anything in a run
+        // without a prebuilder; those are built here as they always were.
+        if (_prebuilder is not null && !Filmed(index) && !_prebuilder.IsReady(index))
+            return;
+
         // Background is below the frame loop's own priority, which is the right way round — but only
         // because the loop leaves the queue empty. Measured with a probe posted at Input priority while
         // Contact ran at 120 fps: mean 0.0 ms, so nothing here is waiting behind rendering.
         Dispatcher.UIThread.Post(
             () => Select(_wanted), DispatcherPriority.Background);
+    }
+
+    /// <summary>Whether picking this entry builds the film rather than the scene on its own.</summary>
+    private bool Filmed(int index) => _storyToggle.IsChecked == true && _catalog[index].Cue is not null;
+
+    /// <summary>
+    /// Starts building scenes ahead of the click. Every scene on a desktop; on a phone or in a browser tab
+    /// only the two either side of the one on screen, because every scene at once is 83 MB and three
+    /// seconds of a core those do not have to spare.
+    /// </summary>
+    private void StartPrebuilding()
+    {
+        if (_prebuilder is not null || DemoSettings.Measuring)
+            return;
+
+        var constrained = OperatingSystem.IsBrowser() || OperatingSystem.IsAndroid() || OperatingSystem.IsIOS();
+        _prebuilder = new ScenePrebuilder(DemoCatalog.Scenes, constrained ? 2 : DemoCatalog.Scenes.Count);
+        _prebuilder.Focus(Math.Max(_wanted, 0));
+
+        // Raised on the prebuilder's thread. The scene is only put on screen if it is still the one wanted
+        // and nothing has put it there already.
+        _prebuilder.Ready += index => Dispatcher.UIThread.Post(() =>
+        {
+            if (index == _wanted && index != _shown && !Filmed(index))
+                Select(index);
+        }, DispatcherPriority.Background);
+    }
+
+    private void StopPrebuilding()
+    {
+        _prebuilder?.Dispose();
+        _prebuilder = null;
     }
 
     private void Select(int index)
@@ -861,9 +1072,21 @@ public partial class MainView : UserControl
         //
         // It mattered most where it was least visible: the landing page frames the demo with ?scene=Contact,
         // so the public film opened on its own climax. A deep link into a moment is ?at= and always has been.
-        _current = _storyToggle.IsChecked == true && entry.Cue is { } cue
-            ? new StoryScene(StoryAt ?? (_storyFromTop ? 0f : cue))
-            : entry.Standalone();
+        //
+        // A standalone scene comes off the prebuilder's shelf when there is one waiting, already built, and is
+        // built here when there is not — the first scene at start-up, and every scene in a measured run.
+        var prebuilt = false;
+
+        if (_storyToggle.IsChecked == true && entry.Cue is { } cue)
+            _current = new StoryScene(StoryAt ?? (_storyFromTop ? 0f : cue));
+        else if (_prebuilder?.TryTake(index, out var ready, out var built) == true)
+        {
+            _current = ready;
+            _currentScene = built;
+            prebuilt = true;
+        }
+        else
+            _current = entry.Standalone();
 
         // What the probe will print. The film is one scene wearing every room's name in turn, so it says so
         // rather than naming whichever room the clock happens to be in when the report is written.
@@ -878,21 +1101,27 @@ public partial class MainView : UserControl
         // trusting, and this one still shows what it will do when the story goes back on.
         _soundToggle.IsEnabled = _current is StoryScene;
 
-        // And the scene list is dead while the film is on.
+        // And the scene browser is dead while the film is on.
         //
-        // It used to jump the film to the picked entry's cue, which reads well written down and badly in
-        // use: every one of those jumps rebuilds the building and throws away wherever the visitor had got
-        // to, and there is nothing in the toolbar that says so before it happens. The switch beside it is
-        // the honest control — turn the film off and the list is a list of scenes again.
+        // Picking used to jump the film to the entry's cue, which reads well written down and badly in use:
+        // every one of those jumps rebuilds the building and throws away wherever the visitor had got to,
+        // and there is nothing on screen that says so before it happens. The Story switch is the honest
+        // control — turn the film off and the tree is a list of scenes again, which the browser says.
         //
         // The steppers go with it. They are the same selection by another route, and a control that still
         // works when the thing next to it does not is a control nobody trusts.
         var filming = _current is StoryScene;
-        _sceneList.IsEnabled = !filming;
+        _browser.Filming = filming;
         _prevButton.IsEnabled = !filming;
         _nextButton.IsEnabled = !filming;
 
-        _currentScene = _current.Build();
+        if (!prebuilt)
+            _currentScene = _current.Build();
+
+        // Emptied before the next scene is asked, so a scene that wants no markers does not inherit the
+        // last one's. See DemoScene.Overlay.
+        _hud.Children.Clear();
+        _current.Overlay(_hud);
 
         // The clock restarts on the next frame rather than now: `now` is the compositor's reading and
         // there is no honest way to take one from here.
@@ -1052,12 +1281,14 @@ public partial class MainView : UserControl
     /// </summary>
     private void AutoTick()
     {
-        // Not while either picker is open, and not while the selection is still catching up with itself.
+        // Not while the engine picker is open or the browser is lying over the picture, and not while the
+        // selection is still catching up with itself.
         //
-        // Both pickers, not just the scene one. Advancing builds a scene, which is tens of milliseconds
-        // on the thread that also delivers input — and a list that the viewer has open is a list they are
-        // reading, whichever of the two it is.
-        if (_current is null || _sceneList.IsDropDownOpen || _engineList.IsDropDownOpen || _wanted != _shown)
+        // Advancing builds a scene, which is tens of milliseconds on the thread that also delivers input —
+        // and a list the viewer has opened is a list they are reading. The browser beside the picture does
+        // not count: it is always open there, and a tour that never moved would be no tour.
+        if (_current is null || _engineList.IsDropDownOpen || (_docked == false && _menuToggle.IsChecked == true) ||
+            _wanted != _shown)
             return;
 
         // And never once the scene has been handed over.
@@ -1313,8 +1544,9 @@ public partial class MainView : UserControl
     ///
     /// Bound on the top level rather than on this control, and tunnelling rather than bubbling, because a
     /// key press has to reach the walk whatever happens to have the focus — and in this demo that is
-    /// usually the scene picker, which eats the arrows to change its selection. Nothing here types, so
-    /// taking the keys first costs nothing.
+    /// usually the scene browser, whose tree eats the arrows to change its selection. The keys are only taken
+    /// while a scene has handed the viewer the controls, so the search box can still be typed into the rest
+    /// of the time.
     /// </summary>
     private void OnWalkKey(object? sender, KeyEventArgs e)
     {

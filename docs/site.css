@@ -17,12 +17,6 @@
   --code: #cbd4e4;
   --codebg: #0b0e14;
   --shadow: 0 8px 32px rgb(0 0 0 / 45%);
-  --bar: 58px;
-
-  /* What header.css puts the bar's contents on. The same pair every <section> below uses, written here
-     rather than left to the header's defaults so that changing the page's column moves the brand with it. */
-  --bar-width: 1240px;
-  --bar-pad: 28px;
 }
 
 @media (prefers-color-scheme: light) {
@@ -238,7 +232,7 @@ pre code { white-space: pre; }
 
 .beta-note strong { color: var(--text); }
 
-.hero-actions { display: flex; gap: 12px; flex-wrap: wrap; margin: 0; }
+.hero-actions { display: flex; gap: 12px; flex-wrap: wrap; margin: 0 0 20px; }
 
 .button {
   display: inline-block;
@@ -592,10 +586,6 @@ footer p { max-width: 74ch; margin: 0 auto 10px; }
 footer .thin { font-size: 13px; opacity: 0.8; }
 
 /* ---- narrow ---- */
-
-/* Matches the width at which header.css wraps the bar onto two rows. See the note there: the value has to be
-   corrected from here, because this file loads second. */
-@media (max-width: 860px) { :root { --bar: 96px; } }
 
 @media (max-width: 900px) {
   .hero { grid-template-columns: minmax(0, 1fr); gap: 32px; padding-top: 44px; }

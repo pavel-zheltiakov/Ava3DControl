@@ -180,3 +180,31 @@ into the model, because a 2048-pixel board surface is not something to generate 
 That was a deliberate choice and it stands: generated maps carry no licence, add nothing to the download,
 and make the PBR scenes legible, because a roughness map that is four lines of arithmetic is one you can
 read.
+
+## `fir.glb`
+
+Original, and generated: `tools/models/build-fir.py` grows it in Blender from a seed, so the file can be
+rebuilt from the script and carries no third-party licence at all.
+
+A Nordmann fir, 3.3 m, in 26 whorls of branches with herringbone needle sprays — 78,360 triangles in two
+meshes, no normals (the loader derives them) and no UVs. The file also holds empties marking branch tips,
+which `LampTreeScene` reads to hang its lamps and baubles where the branches are.
+
+## `forest.glb`
+
+Original, and generated: `tools/models/build-forest.py` builds a spruce trunk, a near and a far crown, a
+fern, three rocks, a log and a stump in Blender from seeds. No third-party licence. `FogScene` places them
+as instances and projects the photographs below onto them.
+
+## `forest/*.jpg`
+
+Three surfaces from [Poly Haven](https://polyhaven.com), all **CC0 1.0 Universal**:
+[Pine Bark](https://polyhaven.com/a/pine_bark), [Forest Leaves 04](https://polyhaven.com/a/forest_leaves_04)
+and [Mossy Rock](https://polyhaven.com/a/mossy_rock).
+
+### What was done to them
+
+The 1k diffuse and OpenGL-convention normal maps of each, downscaled to 512×512 and re-encoded as JPEG at
+quality 82 with `sips` — 856 KB for all six, against 5.1 MB as downloaded. The fog scene is seen through
+mist at walking distance, where 512 texels a tile is past what reaches the screen. Roughness and occlusion
+maps were not taken: the scene sets roughness per material, because wet ground is the look.

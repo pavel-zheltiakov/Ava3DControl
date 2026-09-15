@@ -57,6 +57,15 @@ The Inter typeface bundled by `Avalonia.Fonts.Inter` is by Rasmus Andersson unde
 | --- | --- | --- |
 | [System.Reflection.MetadataLoadContext](https://github.com/dotnet/runtime) | 9.0.0 | MIT |
 
+## Used by the documentation site
+
+| Component | Version | Licence |
+| --- | --- | --- |
+| [highlight.js](https://github.com/highlightjs/highlight.js) | 11.12.0 | BSD-3-Clause |
+
+The browser scripts and complete licence are included in `api/assets/highlight/` on the generated site.
+They are not dependencies of the Ava3DControl library or demo.
+
 ## Art and 3D assets
 
 **There are none.** Every mesh, texture and glTF file the demo displays is generated in code at startup —

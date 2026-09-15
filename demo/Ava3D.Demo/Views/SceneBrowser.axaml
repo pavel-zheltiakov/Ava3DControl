@@ -1,0 +1,192 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Ava3D.Demo.Views.SceneBrowser">
+
+    <UserControl.Resources>
+        <!--
+            A topic: its icon, its name, how many scenes are under it, and a chevron on the far edge.
+
+            The whole row opens and shuts it, not only the chevron — see SceneBrowser.OnGroupTapped. The
+            header presenter is deliberately not called PART_HeaderPresenter: TreeViewItem finds a part by that
+            name and toggles on a double tap of its own, which on top of the browser's toggle per click turns a
+            double click into three.
+        -->
+        <ControlTheme x:Key="Browser.Group" TargetType="TreeViewItem">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{StaticResource Shell.Text}" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <StackPanel>
+                        <Border Name="PART_Header" Height="36" Padding="14,0,12,0"
+                                Background="{TemplateBinding Background}"
+                                TemplatedControl.IsTemplateFocusTarget="True">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <ContentPresenter Content="{TemplateBinding Header}" VerticalAlignment="Center" />
+                                <Path Name="Chevron" Grid.Column="1" Classes="chevron"
+                                      Data="{StaticResource Icon.ChevronDown}" />
+                            </Grid>
+                        </Border>
+                        <ItemsPresenter Name="PART_ItemsPresenter"
+                                        IsVisible="{TemplateBinding IsExpanded}"
+                                        ItemsPanel="{TemplateBinding ItemsPanel}" />
+                    </StackPanel>
+                </ControlTemplate>
+            </Setter>
+            <Style Selector="^ /template/ Border#PART_Header:pointerover">
+                <Setter Property="Background" Value="{StaticResource Shell.Hover}" />
+            </Style>
+            <Style Selector="^:selected /template/ Border#PART_Header">
+                <Setter Property="Background" Value="{StaticResource Shell.Hover}" />
+            </Style>
+            <Style Selector="^[IsExpanded=False] /template/ Path#Chevron">
+                <Setter Property="RenderTransform" Value="rotate(-90deg)" />
+            </Style>
+        </ControlTheme>
+
+        <!--
+            A scene. Indented to the topic's name rather than to its icon, so the names read as one column.
+
+            Two states that look alike and are not the same: selected is where the keyboard is, and active is
+            the scene on screen. They usually coincide. They part when somebody clicks a topic to open it,
+            and the bar is what still says which scene is playing.
+        -->
+        <ControlTheme x:Key="Browser.Scene" TargetType="TreeViewItem">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{StaticResource Shell.TextMuted}" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Name="PART_Header" Height="30"
+                            Background="{TemplateBinding Background}"
+                            TemplatedControl.IsTemplateFocusTarget="True">
+                        <Panel>
+                            <Border Name="Bar" Width="3" HorizontalAlignment="Left" IsVisible="False"
+                                    Background="{StaticResource Shell.Accent}" />
+                            <ContentPresenter Content="{TemplateBinding Header}"
+                                              Margin="40,0,12,0" VerticalAlignment="Center" />
+                        </Panel>
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+            <Style Selector="^:pointerover">
+                <Setter Property="Foreground" Value="{StaticResource Shell.Text}" />
+            </Style>
+            <Style Selector="^ /template/ Border#PART_Header:pointerover">
+                <Setter Property="Background" Value="{StaticResource Shell.Hover}" />
+            </Style>
+            <Style Selector="^:selected">
+                <Setter Property="Foreground" Value="{StaticResource Shell.Text}" />
+            </Style>
+            <Style Selector="^:selected /template/ Border#PART_Header">
+                <Setter Property="Background" Value="{StaticResource Shell.Pressed}" />
+            </Style>
+            <Style Selector="^.active">
+                <Setter Property="Foreground" Value="{StaticResource Shell.Text}" />
+            </Style>
+            <Style Selector="^.active /template/ Border#Bar">
+                <Setter Property="IsVisible" Value="True" />
+            </Style>
+        </ControlTheme>
+    </UserControl.Resources>
+
+    <UserControl.Styles>
+        <Style Selector="Path.icon">
+            <Setter Property="Width" Value="16" />
+            <Setter Property="Height" Value="16" />
+            <Setter Property="Stroke" Value="{StaticResource Shell.TextMuted}" />
+            <Setter Property="StrokeThickness" Value="1.3" />
+            <Setter Property="StrokeLineCap" Value="Round" />
+            <Setter Property="StrokeJoin" Value="Round" />
+        </Style>
+        <!-- The topic holding the scene on screen, so a closed tree still says where you are. -->
+        <Style Selector="TreeViewItem.holds Path.icon">
+            <Setter Property="Stroke" Value="{StaticResource Shell.AccentText}" />
+        </Style>
+        <Style Selector="Path.chevron">
+            <Setter Property="Width" Value="16" />
+            <Setter Property="Height" Value="16" />
+            <Setter Property="Stroke" Value="{StaticResource Shell.TextDim}" />
+            <Setter Property="StrokeThickness" Value="1.4" />
+            <Setter Property="StrokeLineCap" Value="Round" />
+            <Setter Property="StrokeJoin" Value="Round" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="TextBlock.group">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="10,0,8,0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        </Style>
+        <Style Selector="TextBlock.count">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="Foreground" Value="{StaticResource Shell.TextDim}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="FontFeatures" Value="tnum=1" />
+        </Style>
+        <Style Selector="TextBlock.scene">
+            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        </Style>
+
+        <Style Selector="TextBox#Search">
+            <Setter Property="Background" Value="{StaticResource Shell.Field}" />
+            <Setter Property="BorderBrush" Value="{StaticResource Shell.Field}" />
+            <Setter Property="Foreground" Value="{StaticResource Shell.Text}" />
+            <Setter Property="PlaceholderForeground" Value="{StaticResource Shell.TextDim}" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="MinHeight" Value="34" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="TextBox#Search:pointerover /template/ Border#PART_BorderElement">
+            <Setter Property="Background" Value="{StaticResource Shell.Field}" />
+            <Setter Property="BorderBrush" Value="{StaticResource Shell.Divider}" />
+        </Style>
+        <Style Selector="TextBox#Search:focus /template/ Border#PART_BorderElement">
+            <Setter Property="Background" Value="{StaticResource Shell.Field}" />
+            <Setter Property="BorderBrush" Value="{StaticResource Shell.Accent}" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
+
+        <!-- Dimmed, both of them, rather than Fluent's disabled field, which is lighter than an enabled one on
+             a dark pane and so looked more alive than the tree it sat over. -->
+        <Style Selector="TextBox#Search:disabled">
+            <Setter Property="Opacity" Value="0.4" />
+        </Style>
+        <Style Selector="TextBox#Search:disabled /template/ Border#PART_BorderElement">
+            <Setter Property="Background" Value="{StaticResource Shell.Field}" />
+            <Setter Property="BorderBrush" Value="{StaticResource Shell.Field}" />
+        </Style>
+        <Style Selector="TreeView:disabled">
+            <Setter Property="Opacity" Value="0.4" />
+        </Style>
+    </UserControl.Styles>
+
+    <DockPanel>
+        <TextBox x:Name="Search" DockPanel.Dock="Top" Margin="12,12,12,8"
+                 Classes="clearButton" PlaceholderText="Search scenes">
+            <TextBox.InnerLeftContent>
+                <Path Classes="icon" Data="{StaticResource Icon.Search}" Margin="10,0,2,0"
+                      Stroke="{StaticResource Shell.TextDim}" />
+            </TextBox.InnerLeftContent>
+        </TextBox>
+
+        <!--
+            Why the tree is dead, while it is. The film is one scene that walks through all of these, and
+            picking one used to wind the whole building to it — see MainView.Select for why that stopped.
+        -->
+        <TextBlock x:Name="FilmingNote" DockPanel.Dock="Top" IsVisible="False"
+                   Margin="14,2,14,10" FontSize="12" LineHeight="17" TextWrapping="Wrap"
+                   Foreground="{StaticResource Shell.TextMuted}"
+                   Text="The film is playing. Turn Story off to pick a scene." />
+
+        <TextBlock x:Name="NoMatch" DockPanel.Dock="Top" IsVisible="False"
+                   Margin="14,6,14,0" FontSize="12" Foreground="{StaticResource Shell.TextDim}"
+                   Text="No scene matches." />
+
+        <TreeView x:Name="Tree" Padding="0,0,0,12"
+                  ScrollViewer.HorizontalScrollBarVisibility="Disabled" />
+    </DockPanel>
+</UserControl>

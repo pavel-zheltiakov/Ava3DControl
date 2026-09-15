@@ -6,15 +6,20 @@
 <title>From a .glb file to these types · Ava3DControl</title>
 <link rel="stylesheet" href="../header.css">
 <link rel="stylesheet" href="api.css">
+<script src="navigation.js" defer></script>
+<script src="assets/highlight/highlight.min.js" defer></script>
+<script src="assets/highlight/glsl.min.js" defer></script>
+<script src="highlighting.js" defer></script>
 </head>
 <body>
+<a class="skip-link" href="#content">Skip to content</a>
 <header class="bar"><nav class="nav" aria-label="Site">
   <a class="brand" href="../index.html" title="Home">Ava3D<span>Control</span></a>
-  <span class="tag">12.1.0-preview.12 · beta</span>
+  <span class="tag">12.1.0-preview.13 · beta</span>
   <div class="links">
     <a href="../index.html">Home</a>
     <a href="a-scene-from-nothing.html">3D Guide</a>
-    <a href="index.html#reference">API Reference</a>
+    <a href="index.html">API Reference</a>
     <a href="../releases.html">Releases</a>
   </div>
   <div class="links tools">
@@ -29,11 +34,12 @@
     <a class="nav-ico" href="https://t.me/avadevtools/199" title="Telegram" aria-label="Telegram"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.9 4.6c.3-1.2-.9-2.2-2-1.7L2.7 9.7c-1.2.5-1.1 2.2.1 2.6l4.4 1.4 1.7 5.5c.3 1 1.6 1.3 2.3.5l2.4-2.5 4.5 3.3c.9.6 2.1.2 2.4-.9l3.4-14.9zM8.2 12.9l9.4-5.8c.4-.2.7.3.4.6l-7.7 7.2c-.3.3-.5.6-.5 1l-.3 2.3c0 .3-.5.4-.6.1l-1.1-3.7c-.2-.6.1-1.3.4-1.7z"/></svg></a>
   </div>
 </nav></header>
+<button class="sidebar-toggle" aria-controls="docs-navigation" aria-expanded="false" hidden>Browse documentation</button>
 <div class="shell">
-<aside class="side">
-<nav class="toc" aria-label="Documentation"><a class="toc-top" href="index.html">Overview</a><details class="group"><summary>3D Guide</summary><ul><li><a href="a-scene-from-nothing.html">1 · A scene from nothing</a></li><li><a href="moving-things-about.html">2 · Moving things about</a></li><li><a href="the-camera.html">3 · The camera</a></li><li><a href="turning-things.html">4 · Turning things</a></li><li><a href="surfaces-and-light.html">5 · Surfaces and light</a></li><li><a href="past-triangles.html">6 · Past triangles</a></li><li><a href="making-it-move.html">7 · Making it move</a></li><li><a href="making-it-fast.html">8 · Making it fast</a></li><li><a href="glossary.html">Glossary</a></li></ul></details><details class="group" open><summary>Concepts</summary><ul><li><a href="how-a-frame-happens.html">How a frame happens</a></li><li><a href="choosing-a-renderer.html">How the renderer is chosen</a></li><li><a class="current" aria-current="page" href="gltf-mapping.html">From a .glb file to these types</a><ul class="sub"><li><a href="#the-projection">The projection</a></li><li><a href="#one-primitive">Why one primitive becomes one node</a></li><li><a href="#tangents">Tangents, and why the loader generates them</a></li><li><a href="#materials">What the five channels become</a></li><li><a href="#uvs">One thing that will bite you: UVs outside 0..1</a></li><li><a href="#glb-only">Binary .glb only</a></li></ul></li></ul></details><details class="group"><summary>The control</summary><ul><li><a href="Ava3D.Ava3DView.html">Ava3DView</a></li><li><a href="Ava3D.RenderTrigger.html">RenderTrigger</a></li></ul></details><details class="group"><summary>The scene</summary><ul><li><a href="Ava3D.Scene.html">Scene</a></li><li><a href="Ava3D.Node.html">Node</a></li><li><a href="Ava3D.MeshNode.html">MeshNode</a></li><li><a href="Ava3D.MeshInstance.html">MeshInstance</a></li><li><a href="Ava3D.NodeCollection.html">NodeCollection</a></li><li><a href="Ava3D.Camera.html">Camera</a></li></ul></details><details class="group"><summary>Lights</summary><ul><li><a href="Ava3D.Light.html">Light</a></li><li><a href="Ava3D.DirectionalLight.html">DirectionalLight</a></li><li><a href="Ava3D.PointLight.html">PointLight</a></li><li><a href="Ava3D.SpotLight.html">SpotLight</a></li><li><a href="Ava3D.LightCollection.html">LightCollection</a></li><li><a href="Ava3D.EnvironmentLight.html">EnvironmentLight</a></li></ul></details><details class="group"><summary>Sprites, lines and points</summary><ul><li><a href="Ava3D.SpriteNode.html">SpriteNode</a></li><li><a href="Ava3D.LineNode.html">LineNode</a></li><li><a href="Ava3D.PointsNode.html">PointsNode</a></li></ul></details><details class="group"><summary>Geometry</summary><ul><li><a href="Ava3D.Mesh.html">Mesh</a></li><li><a href="Ava3D.Primitives.html">Primitives</a></li><li><a href="Ava3D.BoundingBox.html">BoundingBox</a></li><li><a href="Ava3D.Batching.html">Batching</a></li></ul></details><details class="group"><summary>Maths</summary><ul><li><a href="Ava3D.Rotations.html">Rotations</a></li><li><a href="Ava3D.Spline.html">Spline</a></li><li><a href="Ava3D.Ease.html">Ease</a></li><li><a href="Ava3D.Scatter.html">Scatter</a></li></ul></details><details class="group"><summary>Materials and textures</summary><ul><li><a href="Ava3D.Material.html">Material</a></li><li><a href="Ava3D.BlendMode.html">BlendMode</a></li><li><a href="Ava3D.CullMode.html">CullMode</a></li><li><a href="Ava3D.Texture.html">Texture</a></li><li><a href="Ava3D.TextureWrap.html">TextureWrap</a></li><li><a href="Ava3D.TextureFilter.html">TextureFilter</a></li><li><a href="Ava3D.TextureFormat.html">TextureFormat</a></li><li><a href="Ava3D.UvSource.html">UvSource</a></li><li><a href="Ava3D.MappingSpace.html">MappingSpace</a></li><li><a href="Ava3D.DetailLayer.html">DetailLayer</a></li><li><a href="Ava3D.ShadingModel.html">ShadingModel</a></li><li><a href="Ava3D.MatcapTextureMode.html">MatcapTextureMode</a></li><li><a href="Ava3D.VertexAlphaMode.html">VertexAlphaMode</a></li></ul></details><details class="group"><summary>Loading files</summary><ul><li><a href="Ava3D.GltfLoader.html">GltfLoader</a></li><li><a href="Ava3D.Ktx2Loader.html">Ktx2Loader</a></li></ul></details><details class="group"><summary>Picking</summary><ul><li><a href="Ava3D.PickResult.html">PickResult</a></li><li><a href="Ava3D.PickEventArgs.html">PickEventArgs</a></li></ul></details><details class="group"><summary>Renderers</summary><ul><li><a href="Ava3D.RenderInfo.html">RenderInfo</a></li><li><a href="Ava3D.RendererFeature.html">RendererFeature</a></li><li><a href="Ava3D.RenderBackendKind.html">RenderBackendKind</a></li><li><a href="Ava3D.BackendOption.html">BackendOption</a></li><li><a href="Ava3D.BackendAvailability.html">BackendAvailability</a></li><li><a href="Ava3D.MissingComponent.html">MissingComponent</a></li><li><a href="Ava3D.Rendering.Gl.PlatformSupport.html">Rendering.Gl.PlatformSupport</a></li></ul></details><details class="group"><summary>Diagnostics</summary><ul><li><a href="Ava3D.Diagnostics.FrameCapture.html">Diagnostics.FrameCapture</a></li><li><a href="Ava3D.SelfTest.html">SelfTest</a></li><li><a href="Ava3D.OfflineRenderer.html">OfflineRenderer</a></li></ul></details><details class="group"><summary>Unsorted</summary><ul><li><a href="Ava3D.AnimationBlend.html">AnimationBlend</a></li><li><a href="Ava3D.AnimationClip.html">AnimationClip</a></li><li><a href="Ava3D.AnimationEventArgs.html">AnimationEventArgs</a></li><li><a href="Ava3D.AnimationInterpolation.html">AnimationInterpolation</a></li><li><a href="Ava3D.AnimationLayer.html">AnimationLayer</a></li><li><a href="Ava3D.AnimationMask.html">AnimationMask</a></li><li><a href="Ava3D.AnimationPath.html">AnimationPath</a></li><li><a href="Ava3D.AnimationReference.html">AnimationReference</a></li><li><a href="Ava3D.AnimationState.html">AnimationState</a></li><li><a href="Ava3D.AnimationStateCollection.html">AnimationStateCollection</a></li><li><a href="Ava3D.AnimationTrack.html">AnimationTrack</a></li><li><a href="Ava3D.Animator.html">Animator</a></li><li><a href="Ava3D.AppearanceKind.html">AppearanceKind</a></li><li><a href="Ava3D.AppearanceParameter.html">AppearanceParameter</a></li><li><a href="Ava3D.GltfModel.html">GltfModel</a></li><li><a href="Ava3D.JointBinding.html">JointBinding</a></li><li><a href="Ava3D.MaterialLookup.html">MaterialLookup</a></li><li><a href="Ava3D.MorphShapes.html">MorphShapes</a></li><li><a href="Ava3D.MorphWeights.html">MorphWeights</a></li><li><a href="Ava3D.Skin.html">Skin</a></li></ul></details></nav>
+<aside class="side" id="docs-navigation">
+<nav class="toc" aria-label="3D Guide"><p class="toc-heading">3D Guide</p><details class="group"><summary>3D Guide</summary><ul><li><a href="a-scene-from-nothing.html">1 · A scene from nothing</a></li><li><a href="moving-things-about.html">2 · Moving things about</a></li><li><a href="the-camera.html">3 · The camera</a></li><li><a href="turning-things.html">4 · Turning things</a></li><li><a href="surfaces-and-light.html">5 · Surfaces and light</a></li><li><a href="past-triangles.html">6 · Past triangles</a></li><li><a href="making-it-move.html">7 · Making it move</a></li><li><a href="making-it-fast.html">8 · Making it fast</a></li><li><a href="glossary.html">Glossary</a></li></ul></details><details class="group" open><summary>Concepts</summary><ul><li><a href="how-a-frame-happens.html">How a frame happens</a></li><li><a href="effects-that-are-not-in-the-scene.html">Effects that are not in the scene</a></li><li><a href="a-texture-that-is-a-program.html">A texture that is a program</a></li><li><a href="choosing-a-renderer.html">How the renderer is chosen</a></li><li><a href="gltf-mapping.html" class="current" aria-current="page">From a .glb file to these types</a></li><li><a href="interior-lighting.html">Interior lighting and HDR</a></li></ul></details></nav>
 </aside>
-<main>
+<main id="content">
 <p class="crumb"><a href="index.html">Documentation</a> · Concepts</p><h1>From a .glb file to these types</h1><p class="lede">
   <code>GltfLoader.Load(bytes)</code> is one line, and what comes back is an ordinary
   <a href="Ava3D.Scene.html">Scene</a> you could have built by hand. This is which part of the file became
@@ -47,10 +53,10 @@
   <title id="gltf-title">How each part of a glTF file maps onto Ava3DControl's types</title>
   <desc id="gltf-desc">
     A glTF scene becomes a Scene; each node becomes a Node with its transform composed; each mesh primitive
-    becomes a MeshNode and one draw call; the POSITION, NORMAL, TEXCOORD_0 and TANGENT accessors become a Mesh,
-    with tangents derived when the file omits them; a material becomes a Material; and a texture with its image
-    and sampler becomes a Texture and a TextureWrap. Animations, skins, cameras, morph targets, sparse
-    accessors and multi-file .gltf are not carried over.
+    becomes a MeshNode and one draw call; the POSITION, NORMAL, TEXCOORD_0, TEXCOORD_1 and TANGENT accessors
+    become a Mesh, with tangents derived when the file omits them; a material becomes a Material; and a texture
+    with its image and sampler becomes a Texture and a TextureWrap. Cameras, lights, sparse accessors and
+    multi-file .gltf are not carried over.
   </desc>
 
   <defs>
@@ -89,7 +95,7 @@
 
   <rect class="d-box" x="30" y="272" width="270" height="64" rx="8"/>
   <text class="d-mono" x="46" y="296">POSITION   NORMAL</text>
-  <text class="d-mono" x="46" y="318">TEXCOORD_0   TANGENT</text>
+  <text class="d-mono" x="46" y="318">TEXCOORD_0,1   TANGENT</text>
   <path class="d-edge" d="M300 304 H420" marker-end="url(#arrow-gltf)"/>
   <rect class="d-box" x="420" y="272" width="270" height="64" rx="8"/>
   <text class="d-title" x="436" y="296">Mesh</text>
@@ -113,13 +119,14 @@
 
   <path class="d-rule" d="M30 502 H690"/>
   <text class="d-title" x="30" y="530">Not carried over</text>
-  <text class="d-sub" x="30" y="550">animations · skins · cameras · morph targets · sparse accessors · multi-file .gltf</text>
+  <text class="d-sub" x="30" y="550">cameras · lights · sparse accessors · multi-file .gltf</text>
 </svg>
 </div>
 
 <p class="caption">
-  Read it as a projection, not a translation: the parts that describe geometry and surfaces come across whole,
-  and the parts that describe motion do not come across at all.
+  Read it as a projection, not a translation: the parts that describe geometry, surfaces and motion come across
+  whole — animations, skins and morph targets arrive on the <a href="Ava3D.GltfModel.html">GltfModel</a> — and
+  the parts that describe how someone else chose to view the model do not come across at all.
 </p>
 
 <h2 id="one-primitive">Why one primitive becomes one node</h2>
@@ -148,7 +155,7 @@
 </p>
 
 <p>
-  So when the accessor is missing, <code>Mesh.WithGeneratedTangents()</code> derives the frame from the
+  So when the accessor is missing, <code>Mesh.WithGeneratedTangents(normalUvSet)</code> derives the frame from the
   positions and UVs: per-triangle tangent and bitangent from the UV derivatives, accumulated per <a class="term-link" href="glossary.html#g-vertex">vertex</a>,
   Gram-Schmidt orthogonalised against the normal, with the handedness recovered into the <code>w</code>
   component. Degenerate UV <a class="term-link" href="glossary.html#g-triangle">triangles</a> — zero area, which a badly unwrapped model has plenty of — are skipped
@@ -186,6 +193,50 @@
   </tbody>
 </table>
 
+<h2 id="per-texture-uvs">Per-texture coordinates and transforms</h2>
+<p>A glTF material can read each of its maps from a different UV set, and move each one with
+<code>KHR_texture_transform</code> — an occlusion map baked on a second UV set, or a base colour tiled
+twice as often as its normal map. Each map on a <a href="Ava3D.Material.html">Material</a> therefore has
+its own <a href="Ava3D.TextureMapping.html">TextureMapping</a>: <code>BaseColorMapping</code>,
+<code>MetallicRoughnessMapping</code>, <code>NormalMapping</code>, <code>EmissiveMapping</code> and
+<code>OcclusionMapping</code>. UV set 0 is <code>Mesh.TexCoords</code> and set 1 is
+<code>Mesh.TexCoords1</code>. The loader fills in both, including the transform's <code>texCoord</code>
+override.</p>
+<p>A mapping picks its UV set, then scales, rotates about the origin (glTF's top-left convention) and
+offsets it. The material's and node's shared UV transform apply after that. A mapping left at its default
+changes nothing. Two maps may share one image and still use different mappings.
+<a href="Ava3D.Batching.html">Batching.Fold</a> leaves a node unmerged when one of its maps reads the second
+UV set or has a mapping of its own, because merging would change how its maps line up. A second UV set that no
+map reads does not stop it.</p>
+<pre><code class="language-csharp">material.OcclusionMapping = new TextureMapping { TextureCoordinate = 1 };
+material.BaseColorMapping = new TextureMapping
+{
+    Scale = new Vector2(2, 1),
+    Rotation = MathF.PI / 8,
+    Offset = new Vector2(0.1f, 0)
+};</code></pre>
+<p>If you load glTF with your own SharpGLTF code rather than <code>GltfLoader</code>, none of this
+happens until your importer does it: copy both coordinate arrays onto the mesh, and build each channel's
+mapping with a helper like this one. A normal map needs tangents for the UV set it reads, so generate
+missing ones with <code>mesh.WithGeneratedTangents(material.NormalMapping.TextureCoordinate)</code>, or,
+if the file supplies tangents, set <code>Mesh.TangentTextureCoordinate</code> to that set.</p>
+<pre><code class="language-csharp">static TextureMapping MappingOf(SharpGLTF.Schema2.MaterialChannel? channel)
+{
+    if (channel is not { } c) return TextureMapping.Identity;
+    var transform = c.TextureTransform;
+    return new TextureMapping
+    {
+        TextureCoordinate = transform?.TextureCoordinateOverride ?? c.TextureCoordinate,
+        Scale = transform?.Scale ?? Vector2.One,
+        Rotation = transform?.Rotation ?? 0,
+        Offset = transform?.Offset ?? Vector2.Zero
+    };
+}</code></pre>
+<p>A map that cannot be drawn as asked is left off rather than drawn with the wrong coordinates, and
+<code>RenderInfo.MaterialDiagnostics</code> names it. That happens when its UV set is missing from the mesh,
+when it asks for set 2 or higher, when a transform is not a finite number, and when a mapping is combined
+with projected coordinates — keep <code>UvSource.Mesh</code> for imported models.</p>
+
 <h2 id="uvs">One thing that will bite you: UVs outside 0..1</h2>
 
 <p>
@@ -213,9 +264,10 @@
 </p>
 
 </main>
+<aside class="article-side"><nav class="article-toc" aria-label="In this article"><p>In this article</p><ul><li><a href="#the-projection">The projection</a></li><li><a href="#one-primitive">Why one primitive becomes one node</a></li><li><a href="#tangents">Tangents, and why the loader generates them</a></li><li><a href="#materials">What the five channels become</a></li><li><a href="#per-texture-uvs">Per-texture coordinates and transforms</a></li><li><a href="#uvs">One thing that will bite you: UVs outside 0..1</a></li><li><a href="#glb-only">Binary .glb only</a></li></ul></nav></aside>
 </div>
 <footer>
-  <p>Ava3DControl 12.1.0-preview.12 · the reference is generated from the XML documentation comments in the source.</p>
+  <p>Ava3DControl 12.1.0-preview.13 · the reference is generated from the XML documentation comments in the source.</p>
   <p>
     <a href="../index.html">Home</a> ·
     <a href="https://github.com/pavel-zheltiakov/Ava3DControl">GitHub</a> ·

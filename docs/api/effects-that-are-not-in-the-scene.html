@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Effects that are not in the scene · Ava3DControl</title>
+<link rel="stylesheet" href="../header.css">
+<link rel="stylesheet" href="api.css">
+<script src="navigation.js" defer></script>
+<script src="assets/highlight/highlight.min.js" defer></script>
+<script src="assets/highlight/glsl.min.js" defer></script>
+<script src="highlighting.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#content">Skip to content</a>
+<header class="bar"><nav class="nav" aria-label="Site">
+  <a class="brand" href="../index.html" title="Home">Ava3D<span>Control</span></a>
+  <span class="tag">12.1.0-preview.13 · beta</span>
+  <div class="links">
+    <a href="../index.html">Home</a>
+    <a href="a-scene-from-nothing.html">3D Guide</a>
+    <a href="index.html">API Reference</a>
+    <a href="../releases.html">Releases</a>
+  </div>
+  <div class="links tools">
+    <details class="fb">
+      <summary>Feedback</summary>
+      <div class="fb-pop">
+        <a href="https://github.com/pavel-zheltiakov/Ava3DControl/issues"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.5-1.4-1.3-1.8-1.3-1.8-1.1-.7 0-.7 0-.7 1.2 0 1.9 1.2 1.9 1.2 1 1.8 2.8 1.3 3.5 1 0-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-6 0-1.2.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.4 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.1 0 4.7-2.8 5.7-5.5 6 .4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .3"/></svg><span><b>GitHub Issues</b><small>A bug, a missing thing, a question — in the open, where the answer helps the next person.</small></span></a>
+        <a href="https://t.me/avadevtools/199"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.9 4.6c.3-1.2-.9-2.2-2-1.7L2.7 9.7c-1.2.5-1.1 2.2.1 2.6l4.4 1.4 1.7 5.5c.3 1 1.6 1.3 2.3.5l2.4-2.5 4.5 3.3c.9.6 2.1.2 2.4-.9l3.4-14.9zM8.2 12.9l9.4-5.8c.4-.2.7.3.4.6l-7.7 7.2c-.3.3-.5.6-.5 1l-.3 2.3c0 .3-.5.4-.6.1l-1.1-3.7c-.2-.6.1-1.3.4-1.7z"/></svg><span><b>Telegram</b><small>The Ava3DControl topic in the AvaDevTools group, for anything shorter than an issue.</small></span></a>
+      </div>
+    </details>
+    <a class="nav-ico" href="https://github.com/pavel-zheltiakov/Ava3DControl" title="GitHub" aria-label="GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.5-1.4-1.3-1.8-1.3-1.8-1.1-.7 0-.7 0-.7 1.2 0 1.9 1.2 1.9 1.2 1 1.8 2.8 1.3 3.5 1 0-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-6 0-1.2.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.4 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.1 0 4.7-2.8 5.7-5.5 6 .4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .3"/></svg></a>
+    <a class="nav-ico" href="https://t.me/avadevtools/199" title="Telegram" aria-label="Telegram"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.9 4.6c.3-1.2-.9-2.2-2-1.7L2.7 9.7c-1.2.5-1.1 2.2.1 2.6l4.4 1.4 1.7 5.5c.3 1 1.6 1.3 2.3.5l2.4-2.5 4.5 3.3c.9.6 2.1.2 2.4-.9l3.4-14.9zM8.2 12.9l9.4-5.8c.4-.2.7.3.4.6l-7.7 7.2c-.3.3-.5.6-.5 1l-.3 2.3c0 .3-.5.4-.6.1l-1.1-3.7c-.2-.6.1-1.3.4-1.7z"/></svg></a>
+  </div>
+</nav></header>
+<button class="sidebar-toggle" aria-controls="docs-navigation" aria-expanded="false" hidden>Browse documentation</button>
+<div class="shell">
+<aside class="side" id="docs-navigation">
+<nav class="toc" aria-label="3D Guide"><p class="toc-heading">3D Guide</p><details class="group"><summary>3D Guide</summary><ul><li><a href="a-scene-from-nothing.html">1 · A scene from nothing</a></li><li><a href="moving-things-about.html">2 · Moving things about</a></li><li><a href="the-camera.html">3 · The camera</a></li><li><a href="turning-things.html">4 · Turning things</a></li><li><a href="surfaces-and-light.html">5 · Surfaces and light</a></li><li><a href="past-triangles.html">6 · Past triangles</a></li><li><a href="making-it-move.html">7 · Making it move</a></li><li><a href="making-it-fast.html">8 · Making it fast</a></li><li><a href="glossary.html">Glossary</a></li></ul></details><details class="group" open><summary>Concepts</summary><ul><li><a href="how-a-frame-happens.html">How a frame happens</a></li><li><a href="effects-that-are-not-in-the-scene.html" class="current" aria-current="page">Effects that are not in the scene</a></li><li><a href="a-texture-that-is-a-program.html">A texture that is a program</a></li><li><a href="choosing-a-renderer.html">How the renderer is chosen</a></li><li><a href="gltf-mapping.html">From a .glb file to these types</a></li><li><a href="interior-lighting.html">Interior lighting and HDR</a></li></ul></details></nav>
+</aside>
+<main id="content">
+<p class="crumb"><a href="index.html">Documentation</a> · Concepts</p><h1>Effects that are not in the scene</h1><p class="lede">
+  A caption, a reticle, a nameplate over a ship, scanlines on the glass. None of them is a <a class="term-link" href="glossary.html#g-triangle">triangle</a>, all of
+  them belong to the picture, and there are three different right answers depending on whether the thing is
+  over the picture, attached to something in it, or actually in it. Choosing wrongly is where the awkward
+  work comes from.
+</p>
+
+<h2 id="three-places">Three places a thing can be drawn</h2>
+
+<div class="diagram">
+<svg viewBox="0 0 720 470" role="img" aria-labelledby="layers-title layers-desc">
+  <title id="layers-title">The three layers a two-dimensional thing can live in</title>
+  <desc id="layers-desc">
+    Two bands. The upper band is Avalonia's: a sibling control placed by layout, and an Ava3DOverlay whose
+    children are placed by a world position. Both draw over the picture, keep text at the device's own
+    resolution, and keep layout, bindings and input. Below a dashed line is the control's own surface, where
+    a LabelNode and ordinary geometry are drawn by the renderer — occluded by what is in front of them,
+    shrinking with distance, and the only two that appear in a frame grab.
+  </desc>
+
+  <defs>
+    <marker id="arrow-layers" viewBox="0 0 10 10" refX="9" refY="5"
+            markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path class="d-head" d="M0 0 L10 5 L0 10 z"/>
+    </marker>
+  </defs>
+
+  <text class="d-band-label" x="14" y="22">Over the picture — Avalonia draws it</text>
+  <rect class="d-band" x="10" y="32" width="520" height="170" rx="10"/>
+
+  <rect class="d-box" x="34" y="54" width="224" height="64" rx="8"/>
+  <text class="d-title" x="52" y="80">A sibling control</text>
+  <text class="d-sub" x="52" y="100">Placed by Avalonia's layout.</text>
+
+  <rect class="d-box-accent" x="282" y="54" width="224" height="64" rx="8"/>
+  <text class="d-title" x="300" y="80">Ava3DOverlay</text>
+  <text class="d-sub" x="300" y="100">Placed by a world position.</text>
+
+  <text class="d-note" x="34" y="146">Text at the device's own resolution. Layout, bindings, input, styling.</text>
+  <text class="d-note" x="34" y="168">Composites on top because the picture is a child visual, not a hole.</text>
+
+  <path class="d-rule" d="M10 222 H710"/>
+  <text class="d-note" x="14" y="216">the control's own surface begins here</text>
+
+  <text class="d-band-label" x="14" y="262">In the picture — the renderer draws it</text>
+  <rect class="d-band" x="10" y="272" width="520" height="170" rx="10"/>
+
+  <rect class="d-box-accent" x="34" y="294" width="224" height="64" rx="8"/>
+  <text class="d-title" x="52" y="320">LabelNode</text>
+  <text class="d-sub" x="52" y="340">A string on a camera-facing quad.</text>
+
+  <rect class="d-box" x="282" y="294" width="224" height="64" rx="8"/>
+  <text class="d-title" x="300" y="320">Geometry</text>
+  <text class="d-sub" x="300" y="340">Meshes and lines, held near the lens.</text>
+
+  <text class="d-note" x="34" y="386">Occluded by what is in front. Shrinks with distance. Lit.</text>
+  <text class="d-note" x="34" y="408">Drawn on every backend by the same code.</text>
+
+  <path class="d-edge" d="M548 272 H566 V442 H548"/>
+  <text class="d-note" x="576" y="345">a frame grab sees</text>
+  <text class="d-note" x="576" y="364">only this half</text>
+
+  <path class="d-edge" d="M266 86 H274" marker-end="url(#arrow-layers)"/>
+  <path class="d-edge" d="M266 326 H274" marker-end="url(#arrow-layers)"/>
+</svg>
+</div>
+
+<p class="caption">
+  The dashed line is the only thing that really matters. Above it, Avalonia is drawing and the thing is over
+  the picture. Below it, the renderer is drawing and the thing is part of it.
+</p>
+
+<h2 id="over-the-picture">Over the picture</h2>
+
+<p>
+  Put an ordinary control in the same cell as the view, after it. That is the whole technique, and it works
+  because <a href="Ava3D.Ava3DView.html">Ava3DView</a> never takes a native surface: the picture arrives as an
+  image the compositor draws like any other, so a later sibling composites over it exactly as it would over a
+  <code>Border</code>.
+</p>
+
+<pre><code>&lt;Grid&gt;
+    &lt;a3d:Ava3DView x:Name="View" Scene="{Binding Scene}" /&gt;
+
+    &lt;Border Classes="hud" VerticalAlignment="Top" HorizontalAlignment="Left"&gt;
+        &lt;TextBlock Text="{Binding Range}" /&gt;
+    &lt;/Border&gt;
+&lt;/Grid&gt;</code></pre>
+
+<p>
+  This is the right answer for anything the scene does not own: a toolbar, a readout, a settings panel, a
+  caption band, a HUD. It keeps text as text at the device's real resolution, and it keeps layout,
+  hit-testing, input routing, bindings, styling and accessibility — all of which a renderer would have to
+  reimplement badly to take the work off you.
+</p>
+
+<p>
+  <strong>Do not try to draw it from inside the control.</strong> Subclassing and overriding
+  <code>Render</code> looks like the direct route and paints underneath the picture rather than over it: the
+  view's own draw list holds one transparent rectangle, and the picture is a composition visual attached as a
+  child of it. Anything you draw there is behind an opaque surface, forever.
+</p>
+
+<p>
+  Two habits are worth copying from the demo. <strong>Give the panel a colour of its own</strong> — it sits
+  over a scene that is mostly black, and a control that inherits a theme background will be legible in the
+  designer and invisible in the dark. And <strong>drive anything that animates from the same clock as the
+  scene</strong>, not from a timer of its own. A caption that fades on a <code>DispatcherTimer</code> while
+  the picture moves on the compositor's clock drifts against it, and a viewer notices without being able to
+  say why.
+</p>
+
+<h2 id="anchored">Anchored to something in the scene</h2>
+
+<p>
+  A nameplate over a ship, a callout on a part, a marker on a waypoint. The 2D still belongs to Avalonia — you
+  still want real text and real bindings — but where it goes is decided by the scene.
+  <a href="Ava3D.Ava3DOverlay.html">Ava3DOverlay</a> is a panel that places ordinary children at world
+  positions:
+</p>
+
+<pre><code>&lt;Grid&gt;
+    &lt;a3d:Ava3DView x:Name="View" Scene="{Binding Scene}" /&gt;
+
+    &lt;a3d:Ava3DOverlay View="{Binding #View}"&gt;
+        &lt;Border Classes="contact"
+                a3d:Ava3DOverlay.WorldPosition="{Binding Target.Position}"
+                a3d:Ava3DOverlay.Anchor="Bottom"
+                a3d:Ava3DOverlay.PixelOffset="0,-12"
+                a3d:Ava3DOverlay.OffScreen="ClampToEdge"
+                a3d:Ava3DOverlay.Occlusion="FadeWhenHidden"&gt;
+            &lt;TextBlock Text="{Binding Target.Name}" /&gt;
+        &lt;/Border&gt;
+    &lt;/a3d:Ava3DOverlay&gt;
+&lt;/Grid&gt;</code></pre>
+
+<p>
+  <code>Anchor</code> names the part of the <em>child</em> that sits on the point, so <code>Bottom</code>
+  means the child stands on it and <code>Top</code> means it hangs from it. <code>OffScreen</code> decides
+  what happens when the thing drifts out of shot — <code>ClampToEdge</code> is the waypoint marker that slides
+  to the border still pointing the right way. <code>Occlusion</code> hides or dims a child when the scene is
+  in front of it, using the same triangle-accurate test a click uses; it is off by default because it costs a
+  ray per child, and <code>Precision="BoundingBoxes"</code> is the cheaper half of it.
+</p>
+
+<p>
+  Underneath is one method you can use on its own:
+  <a href="Ava3D.Ava3DView.html">Project</a> turns a world position into a point on the control.
+</p>
+
+<pre><code>Vector3 p = View.Project(worldPosition);
+
+<span class="c">// p.X, p.Y — the control's own coordinates, the same ones Pick takes</span>
+<span class="c">// p.Z     — world units from the near plane</span>
+
+<span class="k">if</span> (p.Z &gt; 0)
+    Canvas.SetLeft(marker, p.X);</code></pre>
+
+<p>
+  <strong>Test <code>Z</code> before using <code>X</code> and <code>Y</code>.</strong> A position behind the
+  camera does not project to a wild number that you would notice — it projects <em>mirrored</em>, landing
+  inside the picture on the opposite side and looking entirely plausible. That is the one bug every
+  implementation of this ships first, and it is why <code>Z</code> is a signed distance rather than the method
+  returning null: a marker being clamped to an edge still needs the direction.
+</p>
+
+<p>
+  The overlay re-places its children when the camera moves, when the control resizes, and when one of the
+  attached properties changes — not on a timer and not every frame. Since
+  <a href="Ava3D.Ava3DView.html">InvalidateCamera</a> is already what a hand-moved camera must call for the
+  picture to follow it, the markers and the picture stay in step by construction, and a view that is idle
+  under <a href="Ava3D.RenderTrigger.html">RenderTrigger.OnDemand</a> costs its overlay nothing.
+</p>
+
+<p>
+  <strong>Leave the overlay without a <code>Background</code>, and know where a press goes.</strong> A panel
+  with no background is not hit-testable at all, which is what lets a press anywhere except on one of its
+  children fall straight through to the view and orbit, pan and pick as though the overlay were not there.
+  Give it a background — even <code>Transparent</code> — and the viewport stops responding to the mouse, with
+  nothing on screen to say why.
+</p>
+
+<p>
+  A press that lands <em>on</em> a child goes to the child and does not also reach the view. That is not
+  about anything being marked handled: the view is the overlay's <em>sibling</em>, and an unhandled pointer
+  event travels up a tree rather than across it. It is the right behaviour for a button on a HUD and the
+  wrong one for a decorative plate, and the plate says so the framework's way, with
+  <code>IsHitTestVisible="False"</code>.
+</p>
+
+<h2 id="in-the-scene">In the scene</h2>
+
+<p>
+  Some labels are not over the picture; they are furniture in the room. A sign on a bulkhead, a plaque on a
+  plinth, a designation painted on a hull. Those should be hidden by the wall in front of them, should shrink
+  as you walk away, and should be there when the picture is photographed —
+  <a href="Ava3D.LabelNode.html">LabelNode</a> is a camera-facing quad whose texture is a string:
+</p>
+
+<pre><code>room.Children.Add(<span class="k">new</span> LabelNode
+{
+    Text = <span class="s">"DECK 3 — MEDICAL"</span>,
+    Options = <span class="k">new</span> TextOptions { Size = 48, Outline = 3, Typeface = face },
+    Height = 0.12f,                      <span class="c">// world units — it recedes like everything else</span>
+    Position = <span class="k">new</span> Vector3(0f, 2.1f, -4f)
+});</code></pre>
+
+<p>
+  <code>Height</code> is the size in the world; <code>TextOptions.Size</code> is how much detail is in the
+  image. The width follows from what the text actually measured, so a longer string is a wider plate rather
+  than squashed letters — which is the reason the measuring is in the library rather than left to you.
+  <a href="Ava3D.Texture.html">Texture.FromText</a> is the same call on its own, for putting words on a
+  material's map.
+</p>
+
+<p>
+  <strong>One caveat, and it is the only one of its kind in this library.</strong> With
+  <code>TextOptions.Typeface</code> left null the glyphs come from whatever face the platform offers, which on
+  a control that runs the same code on desktop, in a browser, on Android and on iOS is four different answers.
+  Hand it the face's own bytes and the picture is the same everywhere. It also means a capture comparison
+  across machines must not include platform-font text — it would be comparing font stacks rather than
+  renderers.
+</p>
+
+<p>
+  For anything more than a line of text, geometry is still the answer: a title card is a quad and a set of
+  line segments held a finger's width in front of the lens, turned to face it. That costs no font and no
+  atlas, it fades on the same clock as the picture because it <em>is</em> the picture, and — like
+  <code>LabelNode</code> and unlike everything above the dashed line — a frame grab can see it.
+</p>
+
+<h2 id="choosing">Choosing between the three</h2>
+
+<table class="members">
+  <tbody>
+    <tr>
+      <td><strong>A sibling control</strong></td>
+      <td>Anything the scene does not own: panels, readouts, toolbars, captions, a whole HUD. Sharpest text,
+          full framework. Cannot be occluded, does not move with the scene, invisible to a frame grab.</td>
+    </tr>
+    <tr>
+      <td><strong><code>Ava3DOverlay</code></strong></td>
+      <td>2D that belongs to something in the scene but should stay readable at any distance: nameplates,
+          callouts, target reticles, waypoint markers. Same text quality and same framework as above, plus
+          occlusion and edge-clamping. Still invisible to a frame grab.</td>
+    </tr>
+    <tr>
+      <td><strong><code>LabelNode</code> and geometry</strong></td>
+      <td>Things that are part of the place: signage, plaques, hull markings, title cards. Occluded, lit and
+          perspective-correct, identical on all four renderers, and the only option a capture records. Text is
+          resampled by perspective, so it is never as crisp as the two above.</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>
+  The last column is worth restating, because it surprises people building a demo reel or a regression test.
+  <a href="Ava3D.Diagnostics.FrameCapture.html">FrameCapture</a> and the demo's <code>AVA3D_CAPTURE</code>
+  switch photograph the control's own surface — the picture, and nothing composited over it. If a caption has
+  to be in the recording, either it is geometry, or it is burned in afterwards from a caption track.
+</p>
+
+<h2 id="whole-picture">Effects over the whole picture</h2>
+
+<p>
+  Scanlines, a sweep, film grain, a vignette, chromatic aberration, a tear. All of these are one 2D pass over
+  a finished image, and Avalonia's own drawing is the right place for them: it is one implementation instead
+  of three <a class="term-link" href="glossary.html#g-shader">shader</a> dialects and a software rasteriser, it composites on the same surface with no intermediate
+  bitmap, and it can be animated from the same clock as the scene.
+</p>
+
+<p>
+  Two are already inside the control, because they need the frame before it reaches you:
+  <a href="Ava3D.Scene.html">BloomThreshold</a>, <code>BloomIntensity</code> and <code>BloomRadius</code>
+  bloom what is bright on screen, and <code>Vignette</code> darkens the corners. Both run where the finished
+  image is handed to Skia, which is the one place in the frame there is exactly one of.
+</p>
+
+<p>
+  What genuinely cannot be done from outside is anything that needs the scene's own depth or colour buffer —
+  depth of field, <a class="term-link" href="glossary.html#g-occlusion">ambient occlusion</a>, screen-space reflection. Those need a second pass on every backend, which
+  this control does not have. A refraction faked as a distortion of a material's own map is a
+  <a href="a-texture-that-is-a-program.html">material</a> question and is answerable; a refraction of whatever happens to be
+  behind the surface is not.
+</p>
+
+</main>
+<aside class="article-side"><nav class="article-toc" aria-label="In this article"><p>In this article</p><ul><li><a href="#three-places">Three places a thing can be drawn</a></li><li><a href="#over-the-picture">Over the picture</a></li><li><a href="#anchored">Anchored to something in the scene</a></li><li><a href="#in-the-scene">In the scene</a></li><li><a href="#choosing">Choosing between the three</a></li><li><a href="#whole-picture">Effects over the whole picture</a></li></ul></nav></aside>
+</div>
+<footer>
+  <p>Ava3DControl 12.1.0-preview.13 · the reference is generated from the XML documentation comments in the source.</p>
+  <p>
+    <a href="../index.html">Home</a> ·
+    <a href="https://github.com/pavel-zheltiakov/Ava3DControl">GitHub</a> ·
+    <a href="https://github.com/pavel-zheltiakov/Ava3DControl/issues">Issues</a> ·
+    <a href="https://t.me/avadevtools/199">Telegram</a>
+  </p>
+</footer>
+</body>
+</html>

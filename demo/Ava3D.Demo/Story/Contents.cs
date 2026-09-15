@@ -180,12 +180,12 @@ public static class Contents
         // them, and the frame has one lamp in it — which is the claim, and it is a better one here than in
         // the lounge because here the unlit things are the subject rather than the light source.
         //
-        // Four lights at nine, mid-corridor, where the four slots have three beacons in front of him and
-        // one behind and are being reassigned every frame as he walks. Later than Unlit by five seconds
+        // Light types at nine, mid-corridor, with beacons in front of him and behind — point lights and the
+        // spot beams turning inside them, every one a light of its own. Later than Unlit by five seconds
         // rather than by eleven, because the chapter is less than half as long; both still land in the
         // stretch this corridor exists to show.
         [typeof(UnlitScene)] = 484.5f + Hall,
-        [typeof(FourLightsScene)] = 489.5f + Hall,
+        [typeof(LightTypesScene)] = 489.5f + Hall,
 
         // And the air, six seconds in, with most of the corridor still ahead of him — which is the only
         // place it can be. This is the one entry in the table that points at a property of the room rather

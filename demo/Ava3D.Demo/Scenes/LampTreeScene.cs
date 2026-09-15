@@ -1,20 +1,21 @@
 using System.Numerics;
-using Ava3D.Demo.Textures;
 using Avalonia.Media;
+using Avalonia.Platform;
+using Ava3D.Demo.Textures;
 
 namespace Ava3D.Demo.Scenes;
 
 /// <summary>
-/// Sixteen coloured lamps on a tree, and sixteen lights to burn them with.
+/// A fir in the corner of a dark room, sixteen coloured lamps on its branches, and every lamp a light.
 ///
-/// This scene used to be the one that made the cap concrete: sixteen bulbs, four slots, and three ways of
-/// deciding which four were real. The cap is gone, so the lesson is inverted — a string of lights is the
-/// most ordinary thing anyone would ask a renderer for, and now it is simply what you write. Every lamp
-/// owns a <see cref="PointLight"/> that stays where it is; the sequences change what is burning, not what
-/// is aimed where.
+/// The scene is dressed for what many small lights do. A light is only visible in what it lands on, so the
+/// tree stands on a polished floor that carries a glint of every lamp, among glass baubles that reflect them,
+/// in front of two pale walls that take their colour, and under a star that throws the tree's shadow onto
+/// the corner. The first version was three cones on a black floor, and there was nothing in it for sixteen
+/// lights to land on.
 ///
-/// The last of the four sequences is the one that could not be drawn before, and it is deliberately last:
-/// every lamp on the tree lit at once.
+/// The fir is modelled in Blender — see Assets/CREDITS.md — and carries the places its lamps and baubles
+/// hang as named empties, so they sit on the branch tips it actually has.
 /// </summary>
 public sealed class LampTreeScene : DemoScene
 {
@@ -22,88 +23,73 @@ public sealed class LampTreeScene : DemoScene
 
     private const float Sequence = 5.5f;
     private const float Cycle = Sequence * 4f;
-    private const float Strength = 2.6f;
+    private const float Strength = 1.7f;
 
     /// <summary>
-    /// What each lamp is worth when all sixteen are burning.
-    ///
-    /// Sixteen lamps at the brightness of four is four times the light in the room, and a room with four
-    /// times the light in it is white. This is the same total shared out rather than a cap in disguise —
-    /// exactly what an application lighting a real room would do, and the reason the tree in the last beat
-    /// reads as a tree rather than as a flare.
+    /// What each lamp is worth when all sixteen are burning: the same total light shared out, rather than
+    /// sixteen times it. A room with four times the light in it is a white room, not a lit tree.
     /// </summary>
     private const float Share = 0.55f;
 
-    // Each tier of the tree, bottom to top: where it starts and ends, and its radius at each end. The
-    // lamps read this back so they sit just clear of the surface instead of half-buried in it.
-    private static readonly (float Bottom, float Top, float BottomRadius, float TopRadius)[] Tiers =
-    [
-        (0.50f, 1.80f, 1.55f, 0.30f),
-        (1.45f, 2.55f, 1.18f, 0.18f),
-        (2.25f, 3.30f, 0.85f, 0.02f)
-    ];
-
-    // Seven colours, not eight. Sixteen lamps quartered gives 0, 4, 8, 12 — and with eight colours that
-    // is two colours twice over, so the pattern that shows four lights at once would show two. Seven is
-    // coprime with four, so every step of every sequence lands on four different colours.
+    // Seven colours, not eight: coprime with four, so every step of the quarters sequence lands on four
+    // different colours.
     private static readonly Vector3[] Palette =
     [
-        new(1.00f, 0.12f, 0.10f),
-        new(1.00f, 0.55f, 0.10f),
-        new(1.00f, 0.86f, 0.38f),
-        new(0.15f, 1.00f, 0.28f),
-        new(0.15f, 0.85f, 1.00f),
-        new(0.22f, 0.35f, 1.00f),
-        new(1.00f, 0.20f, 0.75f)
+        new(1.00f, 0.14f, 0.10f),
+        new(1.00f, 0.55f, 0.12f),
+        new(1.00f, 0.86f, 0.40f),
+        new(0.18f, 1.00f, 0.30f),
+        new(0.18f, 0.80f, 1.00f),
+        new(0.26f, 0.36f, 1.00f),
+        new(1.00f, 0.22f, 0.72f)
+    ];
+
+    private static readonly Vector4[] BaubleColours =
+    [
+        new(0.80f, 0.08f, 0.07f, 1f),
+        new(0.95f, 0.72f, 0.30f, 1f),
+        new(0.86f, 0.87f, 0.90f, 1f),
+        new(0.10f, 0.22f, 0.70f, 1f),
+        new(0.08f, 0.42f, 0.18f, 1f)
     ];
 
     private readonly PointLight[] _lights = new PointLight[Lamps];
-    private readonly MeshNode[] _bulbs = new MeshNode[Lamps];
-    private readonly SpriteNode[] _halos = new SpriteNode[Lamps];
-    private readonly Vector3[] _place = new Vector3[Lamps];
+    private readonly Material[] _bulbs = new Material[Lamps];
     private readonly Vector3[] _colour = new Vector3[Lamps];
     private readonly float[] _live = new float[Lamps];
+
+    private Vector3[] _lampPlaces = [];
+    private Vector3[] _baublePlaces = [];
+    private float _top = 3.3f;
+    private GltfModel? _fir;
 
     private string? _caption;
 
     public override string Title => "Sixteen lamps";
 
-    public override string Summary => "Sixteen bulbs, sixteen lights, four ways to burn them";
+    public override string Summary => "Sixteen coloured point lights on a tree, and what they land on";
 
     public override string Notes =>
         """
-        Sixteen lamps on the tree, and every one of them is a light.
+        Sixteen lamps on the tree, and every one of them is a PointLight in Scene.Lights. Nothing is aimed,
+        pooled or recycled: lamp eleven owns light eleven, and turning it on is its Intensity.
 
-        Scene.Lights is sixteen PointLights here, added once in Stage and never moved. Nothing is aimed,
-        pooled or recycled: lamp eleven owns light eleven, and turning it on is Intensity. That is worth
-        stating because this scene used to be the argument for the opposite. It held four lights and slid
-        them along the string to whichever bulbs were meant to be burning, and the notes explained at
-        length why four was a number you did not argue with. The renderer has stopped being the reason.
+        What makes sixteen small lights readable is what they fall on, so look there rather than at the
+        bulbs. Each glass bauble shows a coloured highlight for every lamp near it, in the right place,
+        because each light is shaded separately. The polished floor carries a glint of each one. The walls
+        take their colour where the branches let it through.
 
-        Four sequences, five and a half seconds each:
+        Range is 1.6 and Decay is 2, which is why each lamp lights the branches round it and stops. The pools
+        stay separate, and you can see where each one ends. With Range raised the tree lights evenly and
+        the effect is gone, because sixteen unbounded lamps add up to one wash.
 
-          Chase      one lamp runs the string with five fading behind it. The tail is six lamps long
-                     because six looked right, which is the entire justification available now.
-          Quarters   every fourth lamp, stepping round — four pools of colour as far apart as sixteen
-                     positions allow. This is what the whole scene used to look like at its busiest.
-          Twinkle    all sixteen, each on its own period, nothing in step. Sixteen independent fades is
-                     the pattern the old four-slot version could only imitate.
-          All        every lamp at once. This is the frame that was not available at any price.
+        The star is a seventeenth light, and the only one that casts shadows. A shadowed PointLight renders
+        into six faces of a cube map, which is how the tree's silhouette reaches both walls of the corner at
+        once. The bulbs and the star are emissive and brighter than white under Scene.LinearHdr, so bloom
+        makes them glow without making the room glow with them.
 
-        The bulbs are still unlit geometry and still worth looking at. A lamp shaded like a stone has a
-        dark side, and a bulb with a dark side is a contradiction — so Unlit is the correct material for a
-        light source whatever the light count is, and it always was.
-
-        Range is 2.4 and Decay is 2, which is why each lamp lights the branches around it and stops: the
-        pools stay separate instead of merging into one wash, and you can see where each one ends. Turn
-        Range up and the tree becomes evenly lit and the whole effect disappears — the falloff is not a
-        performance trick, it is the look. It matters more now than it did with four, because sixteen
-        unbounded lamps really would be one wash.
-
-        What it costs. On either GPU backend, nothing you can measure — sixteen lights against one is the
-        same frame rate at the same resolution. On the CPU renderer it is about a third of the frame rate,
-        because that one shades per vertex and every light is another pass over each of them. Sixteen is
-        the number worth designing to for that reason and not for a shader's.
+        Four sequences, five and a half seconds each: a chase with a six-lamp tail, every fourth lamp
+        stepping round, all sixteen twinkling out of step, and every lamp at once.
         """;
 
     public override SceneLook Look => SceneLook.Studio;
@@ -120,29 +106,27 @@ public sealed class LampTreeScene : DemoScene
 
     public override void Frame(Camera camera)
     {
-        camera.Target = new Vector3(0f, 1.70f, 0f);
-        camera.Distance = 6.6f;
-        camera.Yaw = 0.5f;
+        camera.Target = new Vector3(-0.3f, 1.55f, -0.2f);
+        camera.Distance = 6.4f;
+        camera.Yaw = 0.62f;
         camera.Pitch = 0.10f;
-        camera.NearPlane = 0.4f;
+        camera.FieldOfView = 48f;
+        camera.NearPlane = 0.2f;
         camera.FarPlane = 60f;
     }
 
-    /// <summary>
-    /// Sixteen point lights and no directional one at all, which is legal and worth seeing: what keeps
-    /// the room from being black between the pools is <see cref="EnvironmentLight"/>, which is not one of
-    /// the sixteen and costs the same whether there is a light in the scene or not.
-    ///
-    /// Each light is built where its lamp will be and left there for good, at zero intensity until
-    /// <see cref="Update"/> gives it some. That is why <see cref="Place"/> runs here rather than in
-    /// <see cref="BuildSubject"/> — the geometry can be built from the placement, but the placement
-    /// cannot wait for the geometry.
-    /// </summary>
     public override void Stage(Scene scene)
     {
-        scene.Background = Color.FromRgb(6, 7, 12);
+        Load();
 
-        Place();
+        scene.Background = Color.FromRgb(5, 5, 8);
+        scene.LinearHdr = true;
+        scene.Exposure = 1.15f;
+        scene.HdrBloomThreshold = 1.6f;
+        scene.BloomIntensity = 0.45f;
+        scene.BloomRadius = 12f;
+        scene.MaxShadowedLights = 1;
+        scene.ShadowMapSize = 1024;
 
         scene.Lights.Clear();
 
@@ -150,127 +134,181 @@ public sealed class LampTreeScene : DemoScene
         {
             _lights[i] = new PointLight
             {
-                Position = _place[i],
+                Position = _lampPlaces[i],
                 Color = _colour[i],
                 Intensity = 0f,
-                Range = 2.4f,
+                Range = 1.6f,
                 Decay = 2f
             };
 
             scene.Lights.Add(_lights[i]);
         }
 
+        scene.Lights.Add(new PointLight
+        {
+            Position = new Vector3(0f, _top + 0.14f, 0f),
+            Color = new Vector3(1.00f, 0.84f, 0.58f),
+            Intensity = 1.1f,
+            Range = 7f,
+            Decay = 2f,
+            CastsShadows = true
+        });
+
+        // Moonlight through a window somewhere to the right, cool and faint, so the room has edges between the
+        // pools of lamplight.
+        scene.Lights.Add(new DirectionalLight
+        {
+            Direction = Vector3.Normalize(new Vector3(-0.7f, -0.35f, -0.55f)),
+            Color = new Vector3(0.55f, 0.66f, 1.00f),
+            Intensity = 0.16f,
+            Ambient = 0f
+        });
+
         scene.Environment = new EnvironmentLight
         {
-            SkyColor = new Vector3(0.045f, 0.052f, 0.075f),
-            GroundColor = new Vector3(0.020f, 0.018f, 0.016f)
+            SkyColor = new Vector3(0.020f, 0.021f, 0.030f),
+            GroundColor = new Vector3(0.012f, 0.010f, 0.009f)
         };
 
-        scene.Children.Add(new MeshNode(Primitives.Plane(18f, 18f), new Material
+        var oak = Room.Oak();
+        var plaster = Room.Plaster();
+
+        scene.Children.Add(new MeshNode(Primitives.Box(9f, 0.2f, 9f), Projected(oak, new Vector3(0.62f), UvSource.PlanarY, 0.45f, 0.32f))
         {
-            BaseColor = new Vector4(0.075f, 0.072f, 0.080f, 1f),
-            Roughness = 0.92f
-        })
+            Name = "floor",
+            Position = new Vector3(0.8f, -0.1f, 0.8f),
+            IsPickable = false
+        });
+
+        var wall = Projected(plaster, new Vector3(0.52f, 0.50f, 0.47f), UvSource.Triplanar, 0.6f, 1f);
+        scene.Children.Add(new MeshNode(Primitives.Box(9f, 4.2f, 0.16f), wall)
         {
+            Name = "back wall",
+            Position = new Vector3(0.8f, 2.1f, -2.1f),
+            IsPickable = false
+        });
+        scene.Children.Add(new MeshNode(Primitives.Box(0.16f, 4.2f, 9f), wall)
+        {
+            Name = "side wall",
+            Position = new Vector3(-2.4f, 2.1f, 2.3f),
+            IsPickable = false
+        });
+
+        // A ceiling, for the star to throw the top of the tree onto.
+        scene.Children.Add(new MeshNode(Primitives.Box(9f, 0.16f, 9f), wall)
+        {
+            Name = "ceiling",
+            Position = new Vector3(0.8f, 4.28f, 2.3f),
             IsPickable = false
         });
     }
 
     public override Node BuildSubject()
     {
-        var tree = new Node { Name = "tree" };
+        Load();
 
-        var needles = new Material
+        var root = new Node { Name = "tree" };
+
+        if (_fir is not null)
         {
-            BaseColor = new Vector4(0.055f, 0.150f, 0.070f, 1f),
-            Roughness = 0.86f,
-            Cull = CullMode.Back
-        };
-
-        foreach (var (bottom, top, bottomRadius, topRadius) in Tiers)
-            tree.Children.Add(new MeshNode(
-                Primitives.Cylinder(topRadius, bottomRadius, top - bottom, 40),
-                needles)
+            if (_fir.Materials.Find("Ava3DNeedles") is { } needles)
             {
-                Position = new Vector3(0f, (bottom + top) * 0.5f, 0f)
-            });
+                // Nordmann fir is nearly black-green with a waxy top surface: dark enough that a lamp's pool on
+                // it is coloured rather than green, and shiny enough to glint.
+                needles.BaseColor = new Vector4(0.014f, 0.045f, 0.024f, 1f);
+                needles.Roughness = 0.5f;
+            }
 
-        tree.Children.Add(new MeshNode(Primitives.Cylinder(0.16f, 0.19f, 0.66f, 20), new Material
-        {
-            BaseColor = new Vector4(0.20f, 0.12f, 0.07f, 1f),
-            Roughness = 0.9f,
-            Cull = CullMode.Back
-        })
-        {
-            Position = new Vector3(0f, 0.33f, 0f)
-        });
-
-        // Boxes at the foot of the tree, at angles, because a coloured light needs a surface facing some
-        // other way before you can tell it is coloured.
-        AddBox(tree, new Vector3(-1.35f, 0.32f, 0.95f), new Vector3(0.9f, 0.64f, 0.72f), 0.5f,
-            new Vector4(0.34f, 0.10f, 0.12f, 1f));
-        AddBox(tree, new Vector3(1.20f, 0.24f, 1.15f), new Vector3(0.72f, 0.48f, 0.60f), -0.7f,
-            new Vector4(0.14f, 0.20f, 0.34f, 1f));
-        AddBox(tree, new Vector3(0.45f, 0.20f, -1.55f), new Vector3(0.86f, 0.40f, 0.66f), 0.25f,
-            new Vector4(0.28f, 0.26f, 0.12f, 1f));
-
-        var glow = Space.Glow();
-        var bulb = Primitives.Sphere(0.085f, 16, 10);
-
-        for (var i = 0; i < Lamps; i++)
-        {
-            // Unlit: a bulb shaded like a stone would have a dark side, and a lamp with a dark side is a
-            // contradiction. Nothing to do with the light count — it was the right material when four of
-            // these were faking sixteen and it is the right material now that all sixteen are real.
-            _bulbs[i] = new MeshNode(bulb, new Material
+            if (_fir.Materials.Find("Ava3DBark") is { } bark)
             {
-                BaseColor = new Vector4(_colour[i] * 0.16f, 1f),
-                Unlit = true
-            })
-            {
-                Position = _place[i]
-            };
+                bark.BaseColor = new Vector4(0.07f, 0.045f, 0.03f, 1f);
+                bark.Roughness = 0.9f;
+            }
 
-            _halos[i] = new SpriteNode
-            {
-                Texture = glow,
-                Position = _place[i],
-                Color = _colour[i],
-                Size = new Vector2(0.34f),
-                Opacity = 0f,
-                Blend = BlendMode.Additive,
-                DepthWrite = false,
-                IsVisible = false,
-                RenderOrder = 1
-            };
-
-            tree.Children.Add(_bulbs[i]);
-            tree.Children.Add(_halos[i]);
+            foreach (var child in _fir.Root.Children.ToList())
+                root.Children.Add(child);
         }
 
-        // The star, which never goes out and never takes a slot.
-        tree.Children.Add(new MeshNode(Primitives.Sphere(0.15f, 20, 12), new Material
+        // The inside of the tree. A fir is dense enough that nothing is seen through it but more fir in shadow,
+        // and modelling that density in needles would triple the file; a dark cone inside the branches reads
+        // the same from the outside, and the lamps' pools still land on the branches in front of it.
+        //
+        // Unlit, so a lamp does not light it: a shaded cone takes a smooth gradient of each lamp's colour, and
+        // a smooth gradient in the middle of a tree reads as a lampshade.
+        root.Children.Add(new MeshNode(Primitives.Cylinder(0.03f, 0.80f, 2.70f, 24), new Material
         {
-            BaseColor = new Vector4(1.00f, 0.93f, 0.62f, 1f),
+            BaseColor = new Vector4(0.004f, 0.012f, 0.007f, 1f),
             Unlit = true
         })
         {
-            Position = new Vector3(0f, 3.44f, 0f)
+            Name = "inner foliage",
+            Position = new Vector3(0f, 0.42f + 2.70f / 2f, 0f)
         });
 
-        tree.Children.Add(new SpriteNode
+        // A stand, and presents at its foot, wrapped glossy so they carry the lamps' colours too.
+        root.Children.Add(new MeshNode(Primitives.Cylinder(0.30f, 0.36f, 0.34f, 32), new Material
         {
-            Texture = glow,
-            Position = new Vector3(0f, 3.44f, 0f),
-            Color = new Vector3(1.00f, 0.88f, 0.55f),
-            Size = new Vector2(0.85f),
-            Opacity = 0.42f,
-            Blend = BlendMode.Additive,
-            DepthWrite = false,
-            RenderOrder = 1
+            BaseColor = new Vector4(0.30f, 0.03f, 0.03f, 1f),
+            Roughness = 0.35f
+        })
+        {
+            Name = "stand",
+            Position = new Vector3(0f, 0.17f, 0f)
         });
 
-        return tree;
+        Present(root, new Vector3(0.95f, 0f, 0.75f), new Vector3(0.55f, 0.42f, 0.50f), 0.4f, new Vector4(0.55f, 0.04f, 0.05f, 1f));
+        Present(root, new Vector3(-0.35f, 0f, 1.05f), new Vector3(0.44f, 0.30f, 0.44f), -0.3f, new Vector4(0.06f, 0.20f, 0.45f, 1f));
+        Present(root, new Vector3(0.40f, 0f, 1.35f), new Vector3(0.30f, 0.22f, 0.30f), 0.9f, new Vector4(0.80f, 0.68f, 0.52f, 1f));
+        Present(root, new Vector3(-1.05f, 0f, 0.35f), new Vector3(0.62f, 0.26f, 0.40f), 0.15f, new Vector4(0.05f, 0.30f, 0.12f, 1f));
+
+        var bulb = Primitives.Sphere(0.032f, 12, 8);
+
+        for (var i = 0; i < Lamps; i++)
+        {
+            // Lit, black, and emissive, so the bulb can be brighter than white and bloom. A bulb shaded like a
+            // stone would have a dark side, which a light source does not.
+            _bulbs[i] = new Material
+            {
+                BaseColor = new Vector4(0.02f, 0.02f, 0.02f, 1f),
+                Roughness = 0.3f,
+                EmissiveColor = _colour[i] * 0.2f
+            };
+
+            root.Children.Add(new MeshNode(bulb, _bulbs[i])
+            {
+                Name = $"lamp {i}",
+                Position = _lampPlaces[i],
+                CastsShadow = false
+            });
+        }
+
+        var ball = Primitives.Sphere(0.085f, 28, 18);
+        var cap = Primitives.Cylinder(0.018f, 0.018f, 0.03f, 10);
+        var gold = new Material { BaseColor = new Vector4(0.95f, 0.74f, 0.36f, 1f), Metallic = 1f, Roughness = 0.3f };
+
+        // Glass-bright metal, a little rough, so a lamp's reflection in it is a soft coloured spot rather than
+        // a pinprick nobody can see.
+        var finishes = BaubleColours.Select(colour => new Material { BaseColor = colour, Metallic = 1f, Roughness = 0.16f }).ToArray();
+
+        for (var i = 0; i < _baublePlaces.Length; i++)
+        {
+            root.Children.Add(new MeshNode(ball, finishes[i % finishes.Length]) { Name = $"bauble {i}", Position = _baublePlaces[i] });
+            root.Children.Add(new MeshNode(cap, gold) { Position = _baublePlaces[i] + new Vector3(0f, 0.095f, 0f) });
+        }
+
+        // The star: a flat five-pointed prism, emissive well past white.
+        root.Children.Add(new MeshNode(Star(0.19f, 0.08f, 0.035f), new Material
+        {
+            BaseColor = new Vector4(0.05f, 0.04f, 0.02f, 1f),
+            EmissiveColor = new Vector3(1.00f, 0.84f, 0.50f) * 5f
+        })
+        {
+            Name = "star",
+            Position = new Vector3(0f, _top + 0.14f, 0f),
+            CastsShadow = false
+        });
+
+        return root;
     }
 
     public override void Update(Scene scene, Camera camera, double elapsed)
@@ -279,15 +317,10 @@ public sealed class LampTreeScene : DemoScene
         var beat = t % Sequence;
 
         Array.Clear(_live);
-
-        // Every sequence is the same operation — decide how brightly each of the sixteen burns — and the
-        // last one is only interesting because it is allowed to answer "all of them".
         var share = 1f;
 
         if (t < Sequence)
         {
-            // Chase: a head lamp and five behind it. The tail length is a matter of taste now; it used to
-            // be exactly the number of slots left over after the head had taken one.
             var head = (int)MathF.Floor(beat * 3.6f);
             ReadOnlySpan<float> tail = [1f, 0.68f, 0.46f, 0.30f, 0.20f, 0.13f];
 
@@ -298,8 +331,6 @@ public sealed class LampTreeScene : DemoScene
         }
         else if (t < Sequence * 2f)
         {
-            // Quarters: four lamps a quarter of the string apart, stepping together. Kept exactly as it
-            // was, because it is the scene's own before-and-after.
             var phase = (int)MathF.Floor(beat * 2.2f);
 
             for (var k = 0; k < 4; k++)
@@ -309,7 +340,6 @@ public sealed class LampTreeScene : DemoScene
         }
         else if (t < Sequence * 3f)
         {
-            // Twinkle: every lamp on its own period, deliberately not a common multiple of any other's.
             for (var i = 0; i < Lamps; i++)
             {
                 var period = 1.4f + Hash(i * 131) * 1.9f;
@@ -322,8 +352,6 @@ public sealed class LampTreeScene : DemoScene
         }
         else
         {
-            // All sixteen. A slow wave up the tree rather than a flat hold, so it reads as a string of
-            // lights that are all on and not as one light that got bigger.
             for (var i = 0; i < Lamps; i++)
                 Burn(i, 0.72f + 0.28f * MathF.Sin(beat * 1.6f - i * 0.55f));
 
@@ -336,77 +364,149 @@ public sealed class LampTreeScene : DemoScene
             var live = _live[i];
 
             _lights[i].Intensity = Strength * share * live;
-
-            _bulbs[i].Material.BaseColor = new Vector4(_colour[i] * (0.16f + 0.84f * live), 1f);
-            _halos[i].IsVisible = live > 0.03f;
-            _halos[i].Opacity = 0.6f * live;
-            _halos[i].Size = new Vector2(0.30f + 0.22f * live);
+            _bulbs[i].EmissiveColor = _colour[i] * (0.15f + 7f * live);
         }
 
-        // A slow circle, because half the lamps are always round the back and a tree is not a relief.
-        camera.Yaw = 0.5f + (float)elapsed * 0.13f;
+        // A slow swing across the corner, so the reflections move in the baubles and the floor.
+        camera.Yaw = 0.62f + MathF.Sin((float)elapsed * 0.11f) * 0.38f;
 
         scene.Invalidate();
     }
 
     /// <summary>
-    /// Where the lamps go and what colour each one is. Called from <see cref="Stage"/>, before there is
-    /// any geometry, because the lights are placed from this and the bulbs are only drawn on top of it.
+    /// Reads the fir once, and from its empties picks where sixteen lamps and the baubles go. The lamps are
+    /// taken evenly by height from the branch tips the model offers, and numbered bottom to top, so the chase
+    /// climbs the tree.
     /// </summary>
-    private void Place()
+    private void Load()
     {
+        if (_lampPlaces.Length > 0)
+            return;
+
+        try
+        {
+            using var stream = AssetLoader.Open(new Uri("avares://Ava3D.Demo/Assets/fir.glb"));
+            using var memory = new MemoryStream();
+            stream.CopyTo(memory);
+            _fir = GltfLoader.LoadModel(memory.ToArray(), "fir");
+        }
+        catch
+        {
+            _fir = null;
+        }
+
+        var tips = new List<Vector3>();
+        var baubles = new List<Vector3>();
+
+        if (_fir is not null)
+        {
+            foreach (var node in _fir.Root.Children.ToList())
+            {
+                if (node.Name?.StartsWith("Lamp.", StringComparison.Ordinal) == true)
+                    tips.Add(node.Position);
+                else if (node.Name?.StartsWith("Bauble.", StringComparison.Ordinal) == true)
+                    baubles.Add(node.Position);
+                else
+                    continue;
+
+                _fir.Root.Children.Remove(node);
+            }
+
+            if (_fir.Root.Find("NeedlesHigh") is { } crown)
+                _top = crown.WorldBounds.Max.Y;
+        }
+
+        // Without the model there is still a tree's worth of places, on a cone.
+        if (tips.Count < Lamps)
+            for (var i = tips.Count; i < Lamps * 2; i++)
+            {
+                var h = 0.6f + i / (Lamps * 2f) * 2.5f;
+                var r = 1.3f * (1f - (h - 0.4f) / 2.9f) + 0.1f;
+                tips.Add(new Vector3(MathF.Cos(i * 2.39996f) * r, h, MathF.Sin(i * 2.39996f) * r));
+            }
+
+        tips.Sort((a, b) => a.Y.CompareTo(b.Y));
+
+        _lampPlaces = new Vector3[Lamps];
         for (var i = 0; i < Lamps; i++)
         {
-            // The golden angle, so sixteen lamps spread round the tree instead of stacking into a stripe.
-            var angle = i * 2.39996f;
-            var height = 0.78f + i / (Lamps - 1f) * 2.28f;
-            var radius = TreeRadius(height) + 0.17f;
-
-            _place[i] = new Vector3(MathF.Cos(angle) * radius, height, MathF.Sin(angle) * radius);
+            _lampPlaces[i] = tips[(int)MathF.Round(i * (tips.Count - 1) / (Lamps - 1f))];
             _colour[i] = Palette[i % Palette.Length];
         }
+
+        _baublePlaces = [.. baubles];
     }
 
-    /// <summary>
-    /// Turns one lamp up. The whole of the scene's light management, which is the point: a lamp's light
-    /// never moves and never changes colour, so the only thing a sequence does is decide how bright.
-    /// </summary>
     private void Burn(int lamp, float strength)
     {
         lamp = ((lamp % Lamps) + Lamps) % Lamps;
-
         _live[lamp] = MathF.Max(_live[lamp], strength);
     }
 
-    /// <summary>The tree's outer radius at a height, so a lamp sits on the branches rather than inside.</summary>
-    private static float TreeRadius(float y)
+    private static void Present(Node root, Vector3 at, Vector3 size, float turn, Vector4 wrap)
     {
-        var radius = 0.05f;
+        var box = new Node { Position = at + new Vector3(0f, size.Y / 2f, 0f), Rotation = Quaternion.CreateFromYawPitchRoll(turn, 0f, 0f) };
+        var ribbon = new Material { BaseColor = new Vector4(0.92f, 0.76f, 0.40f, 1f), Metallic = 1f, Roughness = 0.28f };
 
-        foreach (var (bottom, top, bottomRadius, topRadius) in Tiers)
-        {
-            if (y < bottom || y > top)
-                continue;
-
-            // Tiers overlap; the widest one at this height is the one the eye reads as the surface.
-            radius = MathF.Max(radius,
-                bottomRadius + (topRadius - bottomRadius) * ((y - bottom) / (top - bottom)));
-        }
-
-        return radius;
+        box.Children.Add(new MeshNode(Primitives.Box(size.X, size.Y, size.Z), new Material { BaseColor = wrap, Roughness = 0.34f }));
+        box.Children.Add(new MeshNode(Primitives.Box(size.X + 0.01f, size.Y + 0.01f, 0.05f), ribbon));
+        box.Children.Add(new MeshNode(Primitives.Box(0.05f, size.Y + 0.01f, size.Z + 0.01f), ribbon));
+        root.Children.Add(box);
     }
 
-    private static void AddBox(Node root, Vector3 at, Vector3 size, float turn, Vector4 color) =>
-        root.Children.Add(new MeshNode(Primitives.Box(size.X, size.Y, size.Z), new Material
+    /// <summary>A five-pointed star, flat, facing +Z, with its sides closed.</summary>
+    private static Mesh Star(float outer, float inner, float depth)
+    {
+        var rim = new Vector3[10];
+        for (var i = 0; i < 10; i++)
         {
-            BaseColor = color,
-            Roughness = 0.75f,
-            Cull = CullMode.Back
-        })
+            var a = MathF.PI / 2f + i * MathF.PI / 5f;
+            var r = i % 2 == 0 ? outer : inner;
+            rim[i] = new Vector3(MathF.Cos(a) * r, MathF.Sin(a) * r, 0f);
+        }
+
+        var positions = new List<Vector3>();
+        var normals = new List<Vector3>();
+        var indices = new List<uint>();
+
+        foreach (var side in new[] { 1f, -1f })
         {
-            Position = at,
-            Rotation = Quaternion.CreateFromYawPitchRoll(turn, 0f, 0f)
-        });
+            var centre = (uint)positions.Count;
+            positions.Add(new Vector3(0f, 0f, side * depth));
+            normals.Add(new Vector3(0f, 0f, side));
+
+            foreach (var point in rim)
+            {
+                positions.Add(point);
+                normals.Add(Vector3.Normalize(new Vector3(point.X, point.Y, side * outer * 0.8f)));
+            }
+
+            for (uint i = 0; i < 10; i++)
+            {
+                var a = centre + 1 + i;
+                var b = centre + 1 + (i + 1) % 10;
+                if (side > 0)
+                    indices.AddRange([centre, a, b]);
+                else
+                    indices.AddRange([centre, b, a]);
+            }
+        }
+
+        return new Mesh { Positions = [.. positions], Normals = [.. normals], Indices = [.. indices] };
+    }
+
+    private static Material Projected(Room.Surface surface, Vector3 tint, UvSource source, float density, float roughness) => new()
+    {
+        BaseColorTexture = surface.BaseColor,
+        MetallicRoughnessTexture = surface.MetallicRoughness,
+        NormalTexture = surface.Normal,
+        BaseColor = new Vector4(tint, 1f),
+        Roughness = roughness,
+        UvSource = source,
+        UvSpace = MappingSpace.World,
+        UvDensity = density,
+        UvSharpness = 6f
+    };
 
     /// <summary>A deterministic 0..1 from an integer, so the twinkle is the same on every run and backend.</summary>
     private static float Hash(int value)

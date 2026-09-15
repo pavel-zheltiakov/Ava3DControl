@@ -4,345 +4,342 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:a3d="using:Ava3D"
              xmlns:views="using:Ava3D.Demo.Views"
-             mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="620"
+             mc:Ignorable="d" d:DesignWidth="1280" d:DesignHeight="720"
              x:Class="Ava3D.Demo.Views.MainView">
 
     <UserControl.Styles>
         <Style Selector="TextBlock.label">
-            <Setter Property="Foreground" Value="#8A93A6" />
-            <Setter Property="FontSize" Value="11" />
+            <Setter Property="Foreground" Value="{StaticResource Shell.TextDim}" />
+            <Setter Property="FontSize" Value="10" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="LetterSpacing" Value="1" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
 
-        <!-- The two steppers. Square and a little larger than the glyph needs, because ‹ and › are small
-             marks and a button you have to aim at is a button you stop using. -->
-        <Style Selector="Button.step">
-            <Setter Property="Width" Value="34" />
-            <Setter Property="FontSize" Value="16" />
-            <Setter Property="Padding" Value="0,1,0,3" />
-            <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Style Selector="Path.icon">
+            <Setter Property="Width" Value="16" />
+            <Setter Property="Height" Value="16" />
+            <Setter Property="Stroke" Value="{Binding $parent[ContentControl].Foreground}" />
+            <Setter Property="StrokeThickness" Value="1.5" />
+            <Setter Property="StrokeLineCap" Value="Round" />
+            <Setter Property="StrokeJoin" Value="Round" />
+        </Style>
+
+        <Style Selector="Border.rule">
+            <Setter Property="Width" Value="1" />
+            <Setter Property="Height" Value="20" />
+            <Setter Property="Margin" Value="6,0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Background" Value="{StaticResource Shell.Divider}" />
+        </Style>
+
+        <!-- The switches: the word dims when it is off, so a row of four reads at a glance without anybody
+             having to compare the knobs. -->
+        <Style Selector="ToggleSwitch.bar">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{StaticResource Shell.TextMuted}" />
+            <Setter Property="Margin" Value="0,0,14,0" />
+        </Style>
+        <Style Selector="ToggleSwitch.bar:checked">
+            <Setter Property="Foreground" Value="{StaticResource Shell.Text}" />
+        </Style>
+        <Style Selector="ToggleSwitch.bar:disabled">
+            <Setter Property="Opacity" Value="0.45" />
+        </Style>
+
+        <Style Selector="ComboBox#EngineList">
+            <Setter Property="Background" Value="{StaticResource Shell.Field}" />
+            <Setter Property="BorderBrush" Value="{StaticResource Shell.Field}" />
+            <Setter Property="Foreground" Value="{StaticResource Shell.Text}" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="CornerRadius" Value="4" />
         </Style>
 
         <!--
-            A toggle that says what pressing it will do, which is the opposite of what it currently is.
+            The cards that float over the picture: notes, numbers, and the engine notice.
 
-            Which means the checked state must not also be signalled by the accent colour Fluent gives it:
-            a blue button reading "Hide stats" can be read as "stats are hidden", and the whole point of
-            labelling the action is that there is then nothing left to work out. Same face either way; the
-            word is the state.
+            Overlaid rather than beside, on purpose: it is the cheapest demonstration that the control
+            composites like any other Avalonia control instead of punching a hole through the window. Almost
+            opaque, because what is underneath is a scene moving at display rate and text over motion has to
+            win outright.
         -->
-        <Style Selector="ToggleButton.reveal">
-            <Setter Property="FontSize" Value="11" />
-            <Setter Property="Padding" Value="10,5" />
-        </Style>
-        <Style Selector="ToggleButton.reveal:checked /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource ToggleButtonBackground}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource ToggleButtonBorderBrush}" />
-            <Setter Property="TextElement.Foreground" Value="{DynamicResource ToggleButtonForeground}" />
-        </Style>
-        <Style Selector="ToggleButton.reveal:checked:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource ToggleButtonBackgroundPointerOver}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource ToggleButtonBorderBrushPointerOver}" />
-            <Setter Property="TextElement.Foreground" Value="{DynamicResource ToggleButtonForegroundPointerOver}" />
-        </Style>
-        <Style Selector="ToggleButton.reveal:checked:pressed /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource ToggleButtonBackgroundPressed}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource ToggleButtonBorderBrushPressed}" />
-            <Setter Property="TextElement.Foreground" Value="{DynamicResource ToggleButtonForegroundPressed}" />
-        </Style>
-        <Style Selector="ToggleButton#NotesToggle">
-            <Setter Property="Content" Value="Show notes" />
-        </Style>
-        <Style Selector="ToggleButton#NotesToggle:checked">
-            <Setter Property="Content" Value="Hide notes" />
-        </Style>
-        <Style Selector="ToggleButton#StatsToggle">
-            <Setter Property="Content" Value="Show stats" />
-        </Style>
-        <Style Selector="ToggleButton#StatsToggle:checked">
-            <Setter Property="Content" Value="Hide stats" />
-        </Style>
-
-        <!--
-            The notes panel, in four dresses.
-
-            One overlay style for twenty-six scenes made every one of them look like the film, which is
-            the only one that earned it. A scene about back-face culling is a diagram and should read as
-            a diagram; a scene about roughness is a lit still life; the fundamentals are a manual page.
-            The panel is the frame around what the scene is saying, so it should be the frame that scene
-            wants — that is what DemoScene.Look chooses, and the grouping follows the catalogue's own
-            order rather than being invented separately.
-
-            The panel of numbers underneath deliberately does not change. It is the instrument, not the
-            content, and an instrument that restyles itself per subject is one you stop trusting.
-        -->
-        <Style Selector="Border.notes">
-            <Setter Property="Background" Value="#D9141821" />
+        <Style Selector="Border.card">
+            <Setter Property="Background" Value="{StaticResource Shell.Card}" />
+            <Setter Property="BorderBrush" Value="{StaticResource Shell.CardBorder}" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="BorderBrush" Value="#22293A" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="BoxShadow" Value="0 6 20 0 #40000000" />
         </Style>
-        <Style Selector="Border.notes TextBlock#SceneTitle">
+
+        <!--
+            The notes card's heading, in the colour of the scene's kind.
+
+            The card itself is the same for every scene — one card, like every other card in the shell — and
+            the heading is where the dress went. A diagram's is drawing-office blue, a lit still life's is
+            warm, the two in space are a cold green. See DemoScene.Look.
+        -->
+        <Style Selector="Border#NotesPanel TextBlock#SceneTitle">
             <Setter Property="Foreground" Value="#FFFFFF" />
         </Style>
-        <Style Selector="Border.notes TextBlock#SceneNotes">
-            <Setter Property="Foreground" Value="#C3CAD8" />
-        </Style>
-
-        <!-- Blueprint: the scenes that are a comparison or a diagram — culling, blending, lines, points,
-             sprites, and the two kinds of surface detail. Drawing-office blue, a visible edge, and a
-             title in spaced capitals, because that is what a technical drawing's title block looks like. -->
-        <Style Selector="Border.notes.blueprint">
-            <Setter Property="Background" Value="#D9091420" />
-            <Setter Property="BorderBrush" Value="#2C4E6E" />
-        </Style>
-        <Style Selector="Border.notes.blueprint TextBlock#SceneTitle">
+        <Style Selector="Border#NotesPanel.blueprint TextBlock#SceneTitle">
             <Setter Property="Foreground" Value="#8FD3FF" />
-            <Setter Property="LetterSpacing" Value="0.6" />
         </Style>
-        <Style Selector="Border.notes.blueprint TextBlock#SceneNotes">
-            <Setter Property="Foreground" Value="#AFC6DA" />
-        </Style>
-
-        <!-- Studio: materials, lighting, textures and the PBR scenes. Warm, because everything in them
-             is a lit object and a cold grey card next to a warm still life looks like a mistake. -->
-        <Style Selector="Border.notes.studio">
-            <Setter Property="Background" Value="#D91A1512" />
-            <Setter Property="BorderBrush" Value="#453425" />
-        </Style>
-        <Style Selector="Border.notes.studio TextBlock#SceneTitle">
+        <Style Selector="Border#NotesPanel.studio TextBlock#SceneTitle">
             <Setter Property="Foreground" Value="#F2CE96" />
         </Style>
-        <Style Selector="Border.notes.studio TextBlock#SceneNotes">
-            <Setter Property="Foreground" Value="#D9CAB6" />
-        </Style>
-
-        <!-- Cosmic: the two scenes that are in space. This is the one the film already had. -->
-        <Style Selector="Border.notes.cosmic">
-            <Setter Property="Background" Value="#D9060B16" />
-            <Setter Property="BorderBrush" Value="#1D3B52" />
-        </Style>
-        <Style Selector="Border.notes.cosmic TextBlock#SceneTitle">
+        <Style Selector="Border#NotesPanel.cosmic TextBlock#SceneTitle">
             <Setter Property="Foreground" Value="#7FE3C0" />
-            <Setter Property="LetterSpacing" Value="0.4" />
-        </Style>
-        <Style Selector="Border.notes.cosmic TextBlock#SceneNotes">
-            <Setter Property="Foreground" Value="#B7C9D9" />
         </Style>
     </UserControl.Styles>
 
     <!--
         Dark, whatever the machine is set to.
 
-        Every panel, band and bar in this demo has its colour written into it — #12151C for the toolbar,
-        #D9141821 for the overlays — because they sit over a 3D scene that is mostly black. The controls
-        inside them do not: a ComboBox takes its colours from the theme variant, which follows the system.
-        So on a light-mode machine the picker came out light grey on a near-black bar with the two arrow
-        glyphs almost invisible, which is a real reason to find the toolbar hard to use and not a thing
-        you would ever see if your own machine happened to be dark.
-
-        One scope over the lot rather than the Application, so the reason lives next to the colours it is
-        about.
+        Every panel, band and bar in this demo has its colour written into it, because they sit over a 3D
+        scene that is mostly black. The controls inside them do not: a ComboBox takes its colours from the
+        theme variant, which follows the system. So on a light-mode machine the picker came out light grey on
+        a near-black bar with the arrow glyph almost invisible, which is a real reason to find the bar hard to
+        use and not a thing you would ever see if your own machine happened to be dark.
     -->
     <ThemeVariantScope RequestedThemeVariant="Dark">
     <Grid RowDefinitions="Auto,*">
 
-        <!-- Toolbar. A WrapPanel rather than a fixed row so a phone in portrait folds it instead of
-             clipping it — the same layout has to serve a 390pt screen and a 27" one. -->
-        <Border Grid.Row="0" Background="#12151C" Padding="10,8">
-            <WrapPanel ItemSpacing="10" LineSpacing="8">
+        <!--
+            The bar: where you are on the left, what you can switch on the right.
 
-                <!--
-                    Back, the list, forward — the steppers either side of the thing they step through,
-                    which is where a pair of them belongs and which halves the distance the pointer
-                    travels to go one the other way.
+            One row when the window is wide enough for it and two when it is not, decided in MainView.Lay —
+            the right half drops under the left and wraps, so a phone in portrait folds the bar instead of
+            clipping it. The film recorder depends on the two-row height: its 960-point window is measured to
+            leave the view 960×540 under 88 points of bar, which is 48 and 40.
+        -->
+        <Border Grid.Row="0" Background="{StaticResource Shell.Bar}">
+            <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto">
 
-                    Grouped in a StackPanel rather than left as three siblings of the WrapPanel, so a
-                    narrow window folds the whole control onto the next line instead of leaving an arrow
-                    stranded on its own. No SCENE label: the list is full of scene names and has an arrow
-                    on each side of it, and a demo toolbar should not need a caption to be read.
-                -->
-                <StackPanel Orientation="Horizontal" Spacing="6">
-                    <Button x:Name="PrevButton" Classes="step" Content="‹" ToolTip.Tip="Previous scene" />
-                    <ComboBox x:Name="SceneList" MinWidth="215" MaxDropDownHeight="460"
-                              ToolTip.Tip="Scene" />
-                    <Button x:Name="NextButton" Classes="step" Content="›" ToolTip.Tip="Next scene" />
+                <StackPanel Grid.Column="0" Orientation="Horizontal">
+                    <ToggleButton x:Name="MenuToggle" AutomationProperties.Name="Scenes" Theme="{StaticResource Shell.MenuButton}"
+                                  ToolTip.Tip="Scenes">
+                        <Path Classes="icon" Data="{StaticResource Icon.Menu}" />
+                    </ToggleButton>
+
+                    <!-- The steppers, for walking the scenes in order with the browser shut — which on a
+                         phone is most of the time. -->
+                    <StackPanel Orientation="Horizontal" Spacing="2" Margin="8,0,0,0" VerticalAlignment="Center">
+                        <Button x:Name="PrevButton" AutomationProperties.Name="Previous scene" Theme="{StaticResource Shell.IconButton}"
+                                ToolTip.Tip="Previous scene">
+                            <Path Classes="icon" Data="{StaticResource Icon.ChevronLeft}" />
+                        </Button>
+                        <Button x:Name="NextButton" AutomationProperties.Name="Next scene" Theme="{StaticResource Shell.IconButton}"
+                                ToolTip.Tip="Next scene">
+                            <Path Classes="icon" Data="{StaticResource Icon.ChevronRight}" />
+                        </Button>
+                    </StackPanel>
                 </StackPanel>
 
-                <!--
-                    The same list, shown two ways. On, an entry is a moment of the exhibition and picking
-                    it walks you to the thing; off, it is that feature on its own against a black
-                    background, which is what this demo has always been. Named for what it shows rather
-                    than for what pressing it does, because it is a mode and not an action.
-                -->
-                <ToggleSwitch x:Name="StoryToggle" OnContent="Story" OffContent="Story"
-                              ToolTip.Tip="On: one building, first person, every feature in a room. Off: each feature on its own, nothing else in the frame" />
+                <!-- Topic, then scene: where you are, which with the browser shut is the only place it says. -->
+                <Grid Grid.Column="1" ColumnDefinitions="Auto,Auto,*" Margin="10,0,16,0" VerticalAlignment="Center">
+                    <TextBlock x:Name="TopicName" FontSize="14" Foreground="{StaticResource Shell.TextMuted}" />
+                    <Path Grid.Column="1" Data="{StaticResource Icon.ChevronRight}" Width="16" Height="16"
+                          Margin="6,1,6,0" Stroke="{StaticResource Shell.TextDim}" StrokeThickness="1.4"
+                          StrokeLineCap="Round" StrokeJoin="Round" VerticalAlignment="Center" />
+                    <TextBlock x:Name="SceneName" Grid.Column="2" FontSize="14" FontWeight="SemiBold"
+                               Foreground="{StaticResource Shell.Text}" TextTrimming="CharacterEllipsis" />
+                </Grid>
 
-                <ToggleSwitch x:Name="AutoToggle" OnContent="Auto" OffContent="Auto"
-                              ToolTip.Tip="Move on by itself — a scene with a script when it reaches the end, anything else after a few seconds" />
+                <WrapPanel x:Name="Tools" Grid.Column="2" Margin="0,0,14,0"
+                           VerticalAlignment="Center" LineSpacing="4">
 
-                <!--
-                    Sound, and it is the one switch in this toolbar that starts off. Drawing when you open
-                    a demo is what you opened it for; making a noise is something done to whatever room you
-                    happen to be sitting in, and this one cannot know it is not a train. Only the film has
-                    any, so it is disabled next to the standalone scenes rather than lying.
-                -->
-                <ToggleSwitch x:Name="SoundToggle" OnContent="Sound" OffContent="Sound"
-                              ToolTip.Tip="The film's soundtrack: air, lamps, footsteps, an alarm. Generated, like the textures — there is not an audio file in the repository" />
+                    <!--
+                        The same scenes, shown two ways. On, an entry is a moment of the exhibition and the
+                        film walks you to it; off, it is that feature on its own against a black background,
+                        which is what this demo has always been. Named for what it shows rather than for what
+                        pressing it does, because it is a mode and not an action.
+                    -->
+                    <ToggleSwitch x:Name="StoryToggle" Classes="bar" OnContent="Story" OffContent="Story"
+                                  ToolTip.Tip="On: one building, first person, every feature in a room. Off: each feature on its own, nothing else in the frame" />
 
-                <!--
-                    Shadows, and the only switch here that changes what the renderer does rather than what
-                    the demo shows. It is next to the stats panel on purpose: the pass it turns off is the
-                    one with a number attached, and watching that number move is the demonstration. Dead
-                    next to a scene with nothing casting, for the same reason the sound switch is dead next
-                    to a scene with no soundtrack.
-                -->
-                <ToggleSwitch x:Name="ShadowsToggle" OnContent="Shadows" OffContent="Shadows"
-                              ToolTip.Tip="The second pass, from the light's point of view. Off costs nothing and draws what this scene drew before shadows existed — watch ms/render" />
+                    <ToggleSwitch x:Name="AutoToggle" Classes="bar" OnContent="Auto" OffContent="Auto"
+                                  ToolTip.Tip="Move on by itself — a scene with a script when it reaches the end, anything else after a few seconds" />
 
-                <Border Width="1" Background="#262B36" Margin="4,0" />
+                    <!--
+                        Only the film has any sound, so the switch is disabled next to the standalone scenes
+                        rather than lying.
+                    -->
+                    <ToggleSwitch x:Name="SoundToggle" Classes="bar" OnContent="Sound" OffContent="Sound"
+                                  ToolTip.Tip="The film's soundtrack: air, lamps, footsteps, an alarm. Generated, like the textures — there is not an audio file in the repository" />
 
-                <!--
-                    The two overlays, switched from the toolbar rather than from a button floating over
-                    the picture. Both read as what they will do next, not as what they are.
+                    <!--
+                        Shadows, and the only switch here that changes what the renderer does rather than what
+                        the demo shows. Next to the stats tab on purpose: the pass it turns off is the one with
+                        a number attached, and watching that number move is the demonstration. Dead next to a
+                        scene with nothing casting.
+                    -->
+                    <ToggleSwitch x:Name="ShadowsToggle" Classes="bar" OnContent="Shadows" OffContent="Shadows"
+                                  ToolTip.Tip="The second pass, from the light's point of view. Off costs nothing and draws what this scene drew before shadows existed — watch ms/render" />
 
-                    Notes start hidden. They are three or four paragraphs written to be read, and opening
-                    a demo behind a wall of text hides the thing the text is about; whoever wants them
-                    presses the button, and on a phone that is the difference between a viewport and a
-                    page of prose. The panel of numbers starts shown, because it is the demo's evidence.
-                -->
-                <ToggleButton x:Name="NotesToggle" Classes="reveal"
-                              ToolTip.Tip="The paragraph or two about what this scene is showing" />
-                <ToggleButton x:Name="StatsToggle" Classes="reveal" IsChecked="True"
-                              ToolTip.Tip="Renderer, frame rate, draw calls, triangles, textures" />
+                    <Border Classes="rule" />
 
-                <Border Width="1" Background="#262B36" Margin="4,0" />
+                    <!--
+                        The two cards. Notes start hidden: they are paragraphs written to be read, and opening
+                        a demo behind a wall of text hides the thing the text is about. The numbers start
+                        shown, because they are the demo's evidence.
+                    -->
+                    <ToggleButton x:Name="NotesToggle" Theme="{StaticResource Shell.Tab}"
+                                  ToolTip.Tip="What this scene is showing">
+                        <TextBlock Text="NOTES" LetterSpacing="1" />
+                    </ToggleButton>
+                    <ToggleButton x:Name="StatsToggle" Theme="{StaticResource Shell.Tab}" IsChecked="True"
+                                  Margin="4,0,0,0"
+                                  ToolTip.Tip="Renderer, frame rate, draw calls, triangles, textures">
+                        <TextBlock Text="STATS" LetterSpacing="1" />
+                    </ToggleButton>
 
-                <!-- Grouped for the same reason as the scene picker: a label that wraps onto the line
-                     above the thing it labels is worse than no label. -->
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                    <TextBlock Classes="label" Text="ENGINE" />
-                    <ComboBox x:Name="EngineList" MinWidth="215" />
-                </StackPanel>
-            </WrapPanel>
+                    <Border Classes="rule" />
+
+                    <!-- Grouped so a label never wraps onto the line above the thing it labels. -->
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBlock Classes="label" Text="ENGINE" />
+                        <ComboBox x:Name="EngineList" Width="176" />
+                    </StackPanel>
+                </WrapPanel>
+            </Grid>
         </Border>
 
-        <Grid Grid.Row="1">
-            <!-- The control. Same code path on desktop, browser, Android and iOS. -->
-            <a3d:Ava3DView x:Name="View" />
+        <Grid x:Name="Body" Grid.Row="1" ColumnDefinitions="Auto,*">
 
-            <!--
-                Notes and probe, stacked down the left rather than one at each end of it.
-
-                Overlaid rather than beside, on purpose: it is the cheapest demonstration that the control
-                composites like any other Avalonia control instead of punching a hole through the window.
-
-                They share a column because the bottom of the window belongs to the caption, and a caption
-                is as wide as its longest line — a thirty-seven character one on a 1296pt window is over a
-                thousand points across, which used to run straight through a probe panel sitting in the
-                bottom-left corner and leave both unreadable. A StackPanel also means hiding the notes
-                lifts the probe rather than leaving a hole.
-            -->
-            <StackPanel VerticalAlignment="Top" HorizontalAlignment="Left" Margin="12" Spacing="12">
+            <Grid x:Name="Stage" Grid.Column="1">
+                <!-- The control. Same code path on desktop, browser, Android and iOS. -->
+                <a3d:Ava3DView x:Name="View" />
 
                 <!--
-                    What happened to the engine you chose.
+                    Markers anchored to positions in the scene, for the scenes that ask for them.
 
-                    On the picture, not in the panel of numbers. Choosing a renderer this platform cannot
-                    run used to leave the demo looking exactly as it did before, with the explanation on a
-                    line in a panel that may well be shut — which is indistinguishable from the picker
-                    being broken. A renderer is the one setting here whose failure has nothing to show for
-                    it, so this is the one message that gets the viewport. Click anywhere on it to dismiss.
-
-                    At the top of the same column as the notes and the numbers, rather than floating
-                    somewhere of its own. Centred it covered the panel of numbers on a 1000-point window,
-                    and against the right-hand edge it still did on a phone; here it pushes them down
-                    instead, at every window size, which is the whole reason this column is a StackPanel.
+                    Empty for all but one of them, and it costs nothing when it is: a panel with no children
+                    arranges nothing, and one with no Background is not hit-testable, so every press goes
+                    straight through to the view underneath and orbits as though this were not here. That last
+                    part is not a detail — give this a Background, even Transparent, and the viewport stops
+                    responding to the mouse with nothing on screen to say why.
                 -->
-                <Border x:Name="EngineNotice" IsVisible="False" Cursor="Hand"
-                        HorizontalAlignment="Left" MaxWidth="420"
-                        Padding="14,12" CornerRadius="8"
-                        Background="#E61E1116" BorderThickness="1" BorderBrush="#7A3A44"
-                        BoxShadow="0 4 16 0 #40000000"
-                        ToolTip.Tip="Click to dismiss">
-                    <StackPanel Spacing="7">
-                        <TextBlock x:Name="EngineNoticeTitle" FontSize="13" FontWeight="SemiBold"
-                                   Foreground="#FFB9A6" TextWrapping="Wrap" />
-                        <TextBlock x:Name="EngineNoticeReason" FontSize="12" LineHeight="17"
-                                   Foreground="#D6C3C7" TextWrapping="Wrap" />
+                <a3d:Ava3DOverlay x:Name="Hud" View="{Binding #View}" />
 
-                        <!--
-                            Shown only where there is something to press: a head that can restart itself,
-                            and a renderer a restart would actually reach. The alternative was telling the
-                            reader to choose it from the picker again, which does not work — the picker is
-                            already showing it, and a ComboBox does not raise a selection change for the
-                            item that is already selected.
+                <!--
+                    Notice, notes and numbers, stacked down the left rather than one at each end of it.
 
-                            The ellipsis is the whole of the promise it makes: this asks, the same way
-                            choosing from the picker asks, rather than closing the window on the press.
-                        -->
-                        <Button x:Name="NoticeAction" IsVisible="False" Content="Restart the demo…"
-                                FontSize="11" Padding="11,5" Margin="0,3,0,0"
-                                HorizontalAlignment="Left" />
-                    </StackPanel>
-                </Border>
+                    They share a column because the bottom of the window belongs to the caption, and a caption
+                    is as wide as its longest line — a thirty-seven character one on a 1296pt window is over a
+                    thousand points across, which used to run straight through a probe panel sitting in the
+                    bottom-left corner and leave both unreadable. A StackPanel also means hiding the notes
+                    lifts the numbers rather than leaving a hole.
+                -->
+                <StackPanel VerticalAlignment="Top" HorizontalAlignment="Left" Margin="16" Spacing="12">
 
-                <Border x:Name="NotesPanel" Classes="notes" HorizontalAlignment="Left"
-                        Padding="14,12" MaxWidth="420" CornerRadius="8"
-                        BoxShadow="0 4 16 0 #40000000"
-                        IsVisible="{Binding #NotesToggle.IsChecked}">
-                    <StackPanel Spacing="8">
-                        <TextBlock x:Name="SceneTitle" FontSize="15" FontWeight="SemiBold" />
-                        <ScrollViewer MaxHeight="176" HorizontalScrollBarVisibility="Disabled">
-                            <TextBlock x:Name="SceneNotes" FontSize="12" LineHeight="17"
-                                       TextWrapping="Wrap" />
-                        </ScrollViewer>
-                    </StackPanel>
-                </Border>
+                    <!--
+                        What happened to the engine you chose.
 
-                <views:Diagnostics x:Name="Probe" HorizontalAlignment="Left"
-                                   IsVisible="{Binding #StatsToggle.IsChecked}" />
-            </StackPanel>
+                        On the picture, not in the panel of numbers. Choosing a renderer this platform cannot
+                        run used to leave the demo looking exactly as it did before, with the explanation on a
+                        line in a panel that may well be shut — which is indistinguishable from the picker being
+                        broken. A renderer is the one setting here whose failure has nothing to show for it, so
+                        this is the one message that gets the viewport. Click anywhere on it to dismiss.
+                    -->
+                    <Border x:Name="EngineNotice" Classes="card" IsVisible="False" Cursor="Hand"
+                            HorizontalAlignment="Left" MaxWidth="420" Padding="16,14"
+                            Background="#F21E1116" BorderBrush="#7A3A44"
+                            ToolTip.Tip="Click to dismiss">
+                        <StackPanel Spacing="7">
+                            <TextBlock x:Name="EngineNoticeTitle" FontSize="13" FontWeight="SemiBold"
+                                       Foreground="#FFB9A6" TextWrapping="Wrap" />
+                            <TextBlock x:Name="EngineNoticeReason" FontSize="12" LineHeight="17"
+                                       Foreground="#D6C3C7" TextWrapping="Wrap" />
+
+                            <!--
+                                Shown only where there is something to press: a head that can restart itself,
+                                and a renderer a restart would actually reach. The alternative was telling the
+                                reader to choose it from the picker again, which does not work — the picker is
+                                already showing it, and a ComboBox does not raise a selection change for the
+                                item that is already selected.
+
+                                The ellipsis is the whole of the promise it makes: this asks, the same way
+                                choosing from the picker asks, rather than closing the window on the press.
+                            -->
+                            <Button x:Name="NoticeAction" IsVisible="False" Content="Restart the demo…"
+                                    FontSize="11" Padding="11,5" Margin="0,3,0,0"
+                                    HorizontalAlignment="Left" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border x:Name="NotesPanel" Classes="card" HorizontalAlignment="Left"
+                            Padding="16,14" MaxWidth="420"
+                            IsVisible="{Binding #NotesToggle.IsChecked}">
+                        <StackPanel Spacing="8">
+                            <!-- The scene's one line. Its name is already in the bar. -->
+                            <TextBlock x:Name="SceneTitle" FontSize="14" FontWeight="SemiBold"
+                                       LineHeight="19" TextWrapping="Wrap" />
+                            <ScrollViewer MaxHeight="176" HorizontalScrollBarVisibility="Disabled">
+                                <TextBlock x:Name="SceneNotes" FontSize="12" LineHeight="17"
+                                           Foreground="#C3CAD8" TextWrapping="Wrap" />
+                            </ScrollViewer>
+                        </StackPanel>
+                    </Border>
+
+                    <views:Diagnostics x:Name="Probe" HorizontalAlignment="Left"
+                                       IsVisible="{Binding #StatsToggle.IsChecked}" />
+                </StackPanel>
+
+                <!--
+                    The caption band. A scene with a script says where you are in it here rather than in the
+                    notes, which are laid out to be read and not to be glanced at. It draws itself — see
+                    Codec.cs — because a subtitle that looks like a tooltip belongs to the demo shell, and
+                    this one is supposed to belong to the ship.
+                -->
+                <views:Codec x:Name="CaptionBand"
+                             VerticalAlignment="Bottom" HorizontalAlignment="Stretch"
+                             Height="150" Margin="0,0,0,14" />
+
+                <!--
+                    The two steps, shown only while a scene has handed the viewer the controls.
+
+                    They exist for the heads with no keyboard. WASD is the right way to walk a ship and it is
+                    also a thing a phone does not have, and the browser build is the one most people will ever
+                    open; two buttons under the thumb are the whole of what a touch screen needs, because the
+                    other axis is the drag that turns you.
+
+                    Held rather than clicked — press and he walks, let go and he stops — which is why these are
+                    Borders with pointer handlers instead of Buttons. A Button raises Click on release, and a
+                    control whose entire job is to report that it is still being held cannot be built out of
+                    one.
+                -->
+                <StackPanel x:Name="StepPad" IsVisible="False"
+                            Orientation="Horizontal" Spacing="10"
+                            VerticalAlignment="Bottom" HorizontalAlignment="Right"
+                            Margin="0,0,18,26">
+                    <Border x:Name="StepBack" Width="58" Height="58" CornerRadius="29" Cursor="Hand"
+                            Background="#B0222730" BorderThickness="1" BorderBrush="#3A4456"
+                            ToolTip.Tip="Step back (S)">
+                        <TextBlock Text="&#x25BC;" FontSize="17" Foreground="#C9D4E4"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <Border x:Name="StepForward" Width="58" Height="58" CornerRadius="29" Cursor="Hand"
+                            Background="#B0222730" BorderThickness="1" BorderBrush="#3A4456"
+                            ToolTip.Tip="Step forward (W)">
+                        <TextBlock Text="&#x25B2;" FontSize="17" Foreground="#C9D4E4"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                </StackPanel>
+            </Grid>
+
+            <!-- Behind the browser when it lies over the picture, so a tap beside it shuts it. -->
+            <Border x:Name="Scrim" Grid.Column="0" Grid.ColumnSpan="2" IsVisible="False"
+                    Background="#99080A0E" />
 
             <!--
-                The caption band. A scene with a script says where you are in it here rather than in the
-                notes, which are laid out to be read and not to be glanced at. It draws itself — see
-                Codec.cs — because a subtitle that looks like a tooltip belongs to the demo shell, and
-                this one is supposed to belong to the ship.
+                The scene browser. Beside the picture on a wide window and over it on a narrow one — see
+                MainView.Lay — because a phone that gave it a third of its width would have nothing left to
+                show the scene in.
             -->
-            <views:Codec x:Name="CaptionBand"
-                         VerticalAlignment="Bottom" HorizontalAlignment="Stretch"
-                         Height="150" Margin="0,0,0,14" />
-
-            <!--
-                The two steps, shown only while a scene has handed the viewer the controls.
-
-                They exist for the heads with no keyboard. WASD is the right way to walk a ship and it is
-                also a thing a phone does not have, and the browser build is the one most people will ever
-                open; two buttons under the thumb are the whole of what a touch screen needs, because the
-                other axis is the drag that turns you.
-
-                Held rather than clicked — press and he walks, let go and he stops — which is why these are
-                Borders with pointer handlers instead of Buttons. A Button raises Click on release, and a
-                control whose entire job is to report that it is still being held cannot be built out of
-                one.
-            -->
-            <StackPanel x:Name="StepPad" IsVisible="False"
-                        Orientation="Horizontal" Spacing="10"
-                        VerticalAlignment="Bottom" HorizontalAlignment="Right"
-                        Margin="0,0,18,26">
-                <Border x:Name="StepBack" Width="58" Height="58" CornerRadius="29" Cursor="Hand"
-                        Background="#B0141821" BorderThickness="1" BorderBrush="#3A4456"
-                        ToolTip.Tip="Step back (S)">
-                    <TextBlock Text="&#x25BC;" FontSize="17" Foreground="#C9D4E4"
-                               HorizontalAlignment="Center" VerticalAlignment="Center" />
-                </Border>
-                <Border x:Name="StepForward" Width="58" Height="58" CornerRadius="29" Cursor="Hand"
-                        Background="#B0141821" BorderThickness="1" BorderBrush="#3A4456"
-                        ToolTip.Tip="Step forward (W)">
-                    <TextBlock Text="&#x25B2;" FontSize="17" Foreground="#C9D4E4"
-                               HorizontalAlignment="Center" VerticalAlignment="Center" />
-                </Border>
-            </StackPanel>
+            <Border x:Name="Pane" Grid.Column="0" Width="272" HorizontalAlignment="Left"
+                    Background="{StaticResource Shell.Pane}">
+                <views:SceneBrowser x:Name="Browser" />
+            </Border>
         </Grid>
 
         <!--
@@ -354,21 +351,19 @@
             selection changed: the window disappeared, and whether anything came back was something you
             found out afterwards. A drop-down is not allowed to close an application.
 
-            Over both rows on purpose, toolbar included. The backdrop is what makes this modal — a Border
-            with a Background takes the pointer, so the picker underneath cannot be changed again while the
-            demo is deciding whether to end itself. Click the dim part or press Escape to say no.
+            Over both rows on purpose, bar included. The backdrop is what makes this modal — a Border with a
+            Background takes the pointer, so the picker underneath cannot be changed again while the demo is
+            deciding whether to end itself. Click the dim part or press Escape to say no.
         -->
         <Border x:Name="RestartAsk" Grid.Row="0" Grid.RowSpan="2" IsVisible="False"
                 Background="#B405070C">
-            <Border MaxWidth="440" HorizontalAlignment="Center" VerticalAlignment="Center"
-                    Background="#F2141821" BorderThickness="1" BorderBrush="#2C3444"
-                    CornerRadius="10" Padding="20,18"
-                    BoxShadow="0 8 28 0 #66000000">
+            <Border Classes="card" MaxWidth="440" HorizontalAlignment="Center" VerticalAlignment="Center"
+                    Padding="22,20">
                 <StackPanel Spacing="10">
                     <TextBlock x:Name="RestartQuestion" FontSize="15" FontWeight="SemiBold"
-                               Foreground="#FFFFFF" TextWrapping="Wrap" />
+                               Foreground="{StaticResource Shell.Text}" TextWrapping="Wrap" />
                     <TextBlock x:Name="RestartDetail" FontSize="12" LineHeight="18"
-                               Foreground="#AEB7C7" TextWrapping="Wrap" />
+                               Foreground="{StaticResource Shell.TextMuted}" TextWrapping="Wrap" />
 
                     <!-- Yes on the right, where the affirmative goes, and it says what it will do rather
                          than "Yes" — the button is read on its own by anybody who has already read the

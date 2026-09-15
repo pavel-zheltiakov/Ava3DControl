@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interior lighting and HDR · Ava3DControl</title>
+<link rel="stylesheet" href="../header.css">
+<link rel="stylesheet" href="api.css">
+<script src="navigation.js" defer></script>
+<script src="assets/highlight/highlight.min.js" defer></script>
+<script src="assets/highlight/glsl.min.js" defer></script>
+<script src="highlighting.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#content">Skip to content</a>
+<header class="bar"><nav class="nav" aria-label="Site">
+  <a class="brand" href="../index.html" title="Home">Ava3D<span>Control</span></a>
+  <span class="tag">12.1.0-preview.13 · beta</span>
+  <div class="links">
+    <a href="../index.html">Home</a>
+    <a href="a-scene-from-nothing.html">3D Guide</a>
+    <a href="index.html">API Reference</a>
+    <a href="../releases.html">Releases</a>
+  </div>
+  <div class="links tools">
+    <details class="fb">
+      <summary>Feedback</summary>
+      <div class="fb-pop">
+        <a href="https://github.com/pavel-zheltiakov/Ava3DControl/issues"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.5-1.4-1.3-1.8-1.3-1.8-1.1-.7 0-.7 0-.7 1.2 0 1.9 1.2 1.9 1.2 1 1.8 2.8 1.3 3.5 1 0-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-6 0-1.2.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.4 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.1 0 4.7-2.8 5.7-5.5 6 .4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .3"/></svg><span><b>GitHub Issues</b><small>A bug, a missing thing, a question — in the open, where the answer helps the next person.</small></span></a>
+        <a href="https://t.me/avadevtools/199"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.9 4.6c.3-1.2-.9-2.2-2-1.7L2.7 9.7c-1.2.5-1.1 2.2.1 2.6l4.4 1.4 1.7 5.5c.3 1 1.6 1.3 2.3.5l2.4-2.5 4.5 3.3c.9.6 2.1.2 2.4-.9l3.4-14.9zM8.2 12.9l9.4-5.8c.4-.2.7.3.4.6l-7.7 7.2c-.3.3-.5.6-.5 1l-.3 2.3c0 .3-.5.4-.6.1l-1.1-3.7c-.2-.6.1-1.3.4-1.7z"/></svg><span><b>Telegram</b><small>The Ava3DControl topic in the AvaDevTools group, for anything shorter than an issue.</small></span></a>
+      </div>
+    </details>
+    <a class="nav-ico" href="https://github.com/pavel-zheltiakov/Ava3DControl" title="GitHub" aria-label="GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.5-1.4-1.3-1.8-1.3-1.8-1.1-.7 0-.7 0-.7 1.2 0 1.9 1.2 1.9 1.2 1 1.8 2.8 1.3 3.5 1 0-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-6 0-1.2.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.4 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.1 0 4.7-2.8 5.7-5.5 6 .4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .3"/></svg></a>
+    <a class="nav-ico" href="https://t.me/avadevtools/199" title="Telegram" aria-label="Telegram"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.9 4.6c.3-1.2-.9-2.2-2-1.7L2.7 9.7c-1.2.5-1.1 2.2.1 2.6l4.4 1.4 1.7 5.5c.3 1 1.6 1.3 2.3.5l2.4-2.5 4.5 3.3c.9.6 2.1.2 2.4-.9l3.4-14.9zM8.2 12.9l9.4-5.8c.4-.2.7.3.4.6l-7.7 7.2c-.3.3-.5.6-.5 1l-.3 2.3c0 .3-.5.4-.6.1l-1.1-3.7c-.2-.6.1-1.3.4-1.7z"/></svg></a>
+  </div>
+</nav></header>
+<button class="sidebar-toggle" aria-controls="docs-navigation" aria-expanded="false" hidden>Browse documentation</button>
+<div class="shell">
+<aside class="side" id="docs-navigation">
+<nav class="toc" aria-label="3D Guide"><p class="toc-heading">3D Guide</p><details class="group"><summary>3D Guide</summary><ul><li><a href="a-scene-from-nothing.html">1 · A scene from nothing</a></li><li><a href="moving-things-about.html">2 · Moving things about</a></li><li><a href="the-camera.html">3 · The camera</a></li><li><a href="turning-things.html">4 · Turning things</a></li><li><a href="surfaces-and-light.html">5 · Surfaces and light</a></li><li><a href="past-triangles.html">6 · Past triangles</a></li><li><a href="making-it-move.html">7 · Making it move</a></li><li><a href="making-it-fast.html">8 · Making it fast</a></li><li><a href="glossary.html">Glossary</a></li></ul></details><details class="group" open><summary>Concepts</summary><ul><li><a href="how-a-frame-happens.html">How a frame happens</a></li><li><a href="effects-that-are-not-in-the-scene.html">Effects that are not in the scene</a></li><li><a href="a-texture-that-is-a-program.html">A texture that is a program</a></li><li><a href="choosing-a-renderer.html">How the renderer is chosen</a></li><li><a href="gltf-mapping.html">From a .glb file to these types</a></li><li><a href="interior-lighting.html" class="current" aria-current="page">Interior lighting and HDR</a></li></ul></details></nav>
+</aside>
+<main id="content">
+<p class="crumb"><a href="index.html">Documentation</a> · Concepts</p><h1>Interior lighting and HDR</h1><p class="lede">
+  A room is where a simple lighting setup shows its seams. The sun comes through the window and the lamp on
+  the desk is on, but only one of them can cast a shadow. A chair's feet float, because nothing darkens the
+  floor right under them. A bright window looks the same white as a white wall. This page covers the four
+  things that fix that. Each one is off until you turn it on, so an existing scene looks exactly as it did.
+</p>
+
+<h2 id="grounding">A second shadowed light</h2>
+
+<pre><code>scene.MaxShadowedLights = 2;          <span class="c">// 0, 1 (the default) or 2</span>
+
+sun.CastsShadows = <span class="k">true</span>;
+sun.ShadowPriority = 10;              <span class="c">// higher wins when more than two ask</span>
+
+deskLamp.CastsShadows = <span class="k">true</span>;
+deskLamp.ShadowPriority = 5;</code></pre>
+
+<p>
+  Every light with <code>CastsShadows</code> set asks for a <a class="term-link" href="glossary.html#g-shadow-map">shadow map</a>, and the two with the highest
+  <code>ShadowPriority</code> get one. Equal priorities keep their order in <code>Scene.Lights</code>, so
+  the choice never flickers as the camera moves. <a href="Ava3D.Scene.html">Scene.ShadowCastingLights</a>
+  tells you which lights were chosen.
+</p>
+
+<p>
+  Each map costs another pass over whatever casts into it, so it pays to narrow that down.
+  <a href="Ava3D.Light.html">Light.ShadowCasterBounds</a> is a box: only meshes that overlap it cast into
+  that light's map. Give a desk lamp the box of its own room, and make sure the box includes the walls that
+  should stop its light. The test uses each mesh's whole <a class="term-link" href="glossary.html#g-bounding-box">bounding box</a>, so one large mesh that spans several
+  rooms is always included. Split it at the doorways if that matters.
+</p>
+
+<p>
+  A <a class="term-link" href="glossary.html#g-point-light">point light</a>'s map is six maps, one for each face of a cube, so a second point light costs six times
+  as much as a second spot light. Maps are kept until the scene changes. If you move a light yourself, call
+  <code>scene.Invalidate()</code> afterwards, as with any other change to a light.
+</p>
+
+<h2 id="contact">Contact occlusion</h2>
+
+<pre><code>scene.ContactOcclusion = ContactOcclusionQuality.Low;  <span class="c">// Off, Low or High</span>
+scene.ContactOcclusionRadius = 0.4f;                   <span class="c">// world units</span>
+scene.ContactOcclusionStrength = 1f;                   <span class="c">// 0 to 2</span></code></pre>
+
+<p>
+  Shadows block light from a lamp. They do nothing about the soft darkening where a crate meets the floor
+  or two walls meet in a corner. There, the dimness is ambient light that cannot get in. Contact occlusion
+  finds those places from the depth of what is on screen and darkens them.
+</p>
+
+<p>
+  <strong>Low</strong> works at half resolution and is enough for most scenes. <strong>High</strong> uses
+  full resolution and twice the samples. Set <code>ContactOcclusionRadius</code> to roughly the size of
+  the gaps you want filled. A larger radius reaches further and makes wider halos.
+</p>
+
+<p>
+  Contact occlusion only darkens indirect light: the ambient light and the environment. Direct light from
+  lamps is left to their shadows. Only opaque meshes count as blockers. Transparent and alpha-cutout
+  surfaces, sprites and lines do not, because their rectangles are not solid.
+</p>
+
+<div class="tip">
+  <p>
+    <strong>It only knows what is on screen.</strong> Something just outside the frame, or hidden behind
+    something else, darkens nothing. As an object leaves the edge of the picture, the darkening under it
+    goes too. This is a <a class="term-link" href="glossary.html#g-normal">normal</a> limit of any screen-space effect, not a bug.
+  </p>
+</div>
+
+<div class="tip">
+  <p>
+    <strong>Ambient-occlusion maps changed in this release.</strong> An <code>OcclusionTexture</code> now
+    darkens ambient light as well as the environment, and darkens reflections less, depending on how rough
+    the surface is and the angle it is seen from. Materials with an occlusion map look different, and
+    right. Where contact occlusion is on as well, the darker of the two is used, so the two never stack.
+  </p>
+</div>
+
+<h2 id="hdr">Linear HDR</h2>
+
+<pre><code>scene.LinearHdr = <span class="k">true</span>;
+scene.Exposure = 1f;
+scene.WhiteBalance = Vector3.One;     <span class="c">// red, green and blue gains</span>
+scene.HdrBloomThreshold = 1f;         <span class="c">// how bright a pixel must be before it glows</span>
+scene.BloomIntensity = 0.15f;
+scene.BloomRadius = 6f;</code></pre>
+
+<p>
+  Without HDR, every pixel is squeezed into 0–255 as soon as it is lit. A window ten times brighter than a
+  white wall stores the same number as the wall, and bloom can only react to how white a pixel looks. With
+  <code>LinearHdr</code>, the scene keeps real brightness until the very end of the frame. Then it applies
+  exposure and white balance, and converts the picture for the display once.
+</p>
+
+<p>Three things change visibly:</p>
+
+<ul>
+  <li><strong>Bloom follows brightness.</strong> An emissive strip at intensity 5 glows and a matte white
+    wall does not. <code>HdrBloomThreshold</code> is measured in that brightness, and the older
+    <code>BloomThreshold</code> only applies when HDR is off.</li>
+  <li><strong>Transparency blends correctly.</strong> Half-transparent red over blue gives the purple you
+    would expect, not a darker one.</li>
+  <li><strong>The background and fog respond to exposure</strong>, because they are part of the same
+    picture now.</li>
+</ul>
+
+<p>
+  The result is an ordinary display image, so Avalonia composes text and panels over it as usual, and
+  <a href="Ava3D.Diagnostics.FrameCapture.html">FrameCapture</a> records the same image. Do not tone-map a
+  capture a second time. HDR here does not mean an HDR monitor signal: the output is always standard range.
+</p>
+
+<p>
+  HDR needs floating-point render targets. Where a GL context cannot provide them, the view keeps drawing
+  in the ordinary 8-bit mode, and <code>RenderInfo.ColorPipelineStatus</code> says why. On the CPU renderer,
+  HDR lights every pixel rather than every <a class="term-link" href="glossary.html#g-vertex">vertex</a>, which costs noticeably more.
+</p>
+
+<h2 id="environments">HDR environments</h2>
+
+<pre><code><span class="k">var</span> sky = EnvironmentImage.FromRadiance(File.ReadAllBytes(<span class="s">"studio.hdr"</span>));
+
+scene.Environment = <span class="k">new</span> EnvironmentLight
+{
+    HdrTexture = sky,
+    Intensity = 0.7f,
+    ReflectionResolution = 128,       <span class="c">// 32 to 512, a power of two</span>
+    ReflectionSamples = 128           <span class="c">// 32 to 512</span>
+};</code></pre>
+
+<p>
+  An ordinary environment image is 8 bits a channel, so the sun in it is only as bright as a cloud.
+  <a href="Ava3D.EnvironmentImage.html">EnvironmentImage</a> holds real brightness. It reads a Radiance
+  <code>.hdr</code> file with <code>FromRadiance</code>, or takes floating-point pixels you already have
+  with <code>FromLinearPixels</code>. Set as <code>HdrTexture</code>, it replaces the older
+  <code>Texture</code>. A metal surface then reflects the sun as a hot highlight, and a rough one blurs it
+  properly.
+</p>
+
+<p>
+  <code>ReflectionResolution</code> sets how sharp mirror-like reflections can be, and
+  <code>ReflectionSamples</code> sets how clean rough ones are. Both cost preparation time, not frame time.
+  The image is filtered on the CPU the first time the scene needs it. At the defaults, that took about
+  90 ms on an Apple M3 Max, and at 256 with two room probes it took one and a half seconds. To keep that
+  pause out of the first frame, prepare it before showing the scene. A worker thread is fine, as long as
+  nothing changes the environment meanwhile:
+</p>
+
+<pre><code><span class="k">await</span> Task.Run(() => scene.Environment.Prepare());   <span class="c">// returns the milliseconds it took</span></code></pre>
+
+<h2 id="probes">Room probes</h2>
+
+<pre><code>scene.Environment.Probes.Add(<span class="k">new</span> EnvironmentProbe
+{
+    Name = <span class="s">"cabin"</span>,
+    Image = cabinImage,                         <span class="c">// the room, seen from inside</span>
+    Bounds = <span class="k">new</span> BoundingBox(<span class="k">new</span> Vector3(-4, 0, -5), <span class="k">new</span> Vector3(4, 3, 5)),
+    Position = <span class="k">new</span> Vector3(0, 1.5f, 0),      <span class="c">// where that image was taken</span>
+    BlendDistance = 0.5f,
+    Priority = 10
+});
+scene.Invalidate();</code></pre>
+
+<p>
+  One environment is right outdoors and wrong indoors: a polished floor in a cabin should reflect the cabin,
+  not the sky. An <a href="Ava3D.EnvironmentProbe.html">EnvironmentProbe</a> gives a box-shaped room its own
+  environment image. Surfaces inside the box reflect that image instead of the global one. Reflections are
+  corrected for the box's shape, so a floor reflects the near wall where the near wall actually is.
+</p>
+
+<ul>
+  <li><strong>Make the box match the room</strong>, and put <code>Position</code> inside it, where the
+    image was taken.</li>
+  <li><strong>Let neighbouring boxes overlap at doorways.</strong> Across <code>BlendDistance</code> the
+    two rooms fade into each other, and outside every box the global environment takes over.</li>
+  <li><strong>Two probes are used at a time</strong>, chosen by <code>Priority</code>, not by where the
+    camera is. In a large level, keep the two nearest rooms in <code>Probes</code> and swap them as the
+    player moves. Any extra probes are named in <code>RenderInfo.MaterialDiagnostics</code>.</li>
+</ul>
+
+<p>
+  A probe is an image you supply, not a live capture. It does not update when something in the room moves,
+  and it is not global illumination.
+</p>
+
+<h2 id="checking">Checking what you got</h2>
+
+<p>
+  Not every renderer can do everything on this page. When one cannot, it draws without the feature rather
+  than failing, and <a href="Ava3D.RenderInfo.html">RenderInfo</a> says what happened:
+</p>
+
+<ul>
+  <li><code>ShadowedLights</code> — how many shadow maps were actually drawn. An OpenGL context without
+    spare texture slots stays at one.</li>
+  <li><code>ContactOcclusionStatus</code> — whether contact occlusion ran, and at what size.</li>
+  <li><code>ColorPipelineStatus</code> — whether the frame is HDR or 8-bit, and why.</li>
+  <li><code>EnvironmentStatus</code> — whether the HDR environment and probes are in use, and how much
+    memory they take.</li>
+  <li><code>MaterialDiagnostics</code> — maps that could not be applied, and probes that were skipped.</li>
+</ul>
+
+<p>
+  To see why a surface looks the way it does, set <a href="Ava3D.Scene.html">Scene.DebugView</a>. It shows
+  one ingredient of the picture on its own: base colour, normals, <a class="term-link" href="glossary.html#g-roughness">roughness</a>, <a class="term-link" href="glossary.html#g-metallic">metallic</a>, the occlusion map,
+  direct light, indirect light, or where the first shadowed light's shadow falls.
+  <a href="Ava3D.Diagnostics.PbrCalibration.html">PbrCalibration</a> builds a reference room with known
+  materials, two shadowed lights, a window and two adjoining spaces, and a fixed camera. Use it to compare
+  settings, or renderers, on the same picture.
+</p>
+
+<h2 id="cost">What it costs</h2>
+
+<p>
+  Measured on an Apple M3 Max with Metal, at 960×540 with four samples. Treat these as proportions, not a
+  promise for your hardware:
+</p>
+
+<table class="members">
+  <thead>
+    <tr><th>Feature</th><th>Added GPU time a frame</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Second shadowed light (spot)</td><td>about 0.02 ms while nothing moves</td></tr>
+    <tr><td>Contact occlusion, Low</td><td>about 0.36 ms</td></tr>
+    <tr><td>Contact occlusion, High</td><td>about 0.66 ms</td></tr>
+    <tr><td>Two room probes</td><td>about 0.15 ms</td></tr>
+  </tbody>
+</table>
+
+<p>
+  Linear HDR added about 0.7 ms on Metal and OpenGL, counting the work of finishing the frame. The
+  environment's memory is <code>ReflectionResolution × ReflectionResolution / 2 × 72</code> bytes for each
+  image: 576 KiB at the default, or 1.7 MiB with two room probes.
+</p>
+
+<div class="try">
+  <h3>Run it</h3>
+  <p>
+    The calibration room, first with two shadowed lights and contact occlusion, then with HDR and room
+    probes, then showing only the occlusion map:
+  </p>
+  <pre><code>AVA3D_SCENE=<span class="s">"PBR calibration"</span> AVA3D_PBR_SHADOWS=2 AVA3D_PBR_CONTACT=High \
+    dotnet run --project samples/Ava3D.Demo.Desktop
+AVA3D_SCENE=<span class="s">"PBR calibration"</span> AVA3D_PBR_HDR=1 AVA3D_PBR_ENVIRONMENT=1 \
+    dotnet run --project samples/Ava3D.Demo.Desktop
+AVA3D_SCENE=<span class="s">"PBR calibration"</span> AVA3D_PBR_VIEW=AmbientOcclusion \
+    dotnet run --project samples/Ava3D.Demo.Desktop</code></pre>
+</div>
+
+</main>
+<aside class="article-side"><nav class="article-toc" aria-label="In this article"><p>In this article</p><ul><li><a href="#grounding">A second shadowed light</a></li><li><a href="#contact">Contact occlusion</a></li><li><a href="#hdr">Linear HDR</a></li><li><a href="#environments">HDR environments</a></li><li><a href="#probes">Room probes</a></li><li><a href="#checking">Checking what you got</a></li><li><a href="#cost">What it costs</a></li></ul></nav></aside>
+</div>
+<footer>
+  <p>Ava3DControl 12.1.0-preview.13 · the reference is generated from the XML documentation comments in the source.</p>
+  <p>
+    <a href="../index.html">Home</a> ·
+    <a href="https://github.com/pavel-zheltiakov/Ava3DControl">GitHub</a> ·
+    <a href="https://github.com/pavel-zheltiakov/Ava3DControl/issues">Issues</a> ·
+    <a href="https://t.me/avadevtools/199">Telegram</a>
+  </p>
+</footer>
+</body>
+</html>

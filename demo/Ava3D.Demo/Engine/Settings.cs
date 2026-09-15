@@ -180,6 +180,19 @@ public static class DemoSettings
     }
 
     /// <summary>
+    /// Whether the scene browser is open beside the picture on a wide window. On by default, and remembered.
+    ///
+    /// Shut for a measured run, whatever the file says. A capture is the view's own surface and a probe's
+    /// numbers are for the view's size, so a column taken off the left by somebody's last session would make
+    /// every picture and every figure a different shape from the last one.
+    /// </summary>
+    public static bool Browser
+    {
+        get => !Measuring && Read("browser") is not "off";
+        set => Write("browser", value ? "on" : "off");
+    }
+
+    /// <summary>
     /// Whether the renderer skips geometry the camera cannot see. On unless a run says otherwise.
     ///
     /// Not a setting anybody would want to change while looking at the demo — culling is meant to be
@@ -207,7 +220,7 @@ public static class DemoSettings
     /// switched off, because that is where the picker was last left, would be a recording of somebody's
     /// settings rather than of the control.
     /// </remarks>
-    private static bool Measuring =>
+    public static bool Measuring =>
         Environment.GetEnvironmentVariable("AVA3D_PROBE") is { Length: > 0 } ||
         Environment.GetEnvironmentVariable("AVA3D_CAPTURE") is { Length: > 0 } ||
         Environment.GetEnvironmentVariable("AVA3D_FILM") is { Length: > 0 };

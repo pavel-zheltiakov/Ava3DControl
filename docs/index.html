@@ -22,7 +22,7 @@
 -->
 <header class="bar"><nav class="nav" aria-label="Site">
   <a class="brand" href="index.html" title="Home">Ava3D<span>Control</span></a>
-  <span class="tag">12.1.0-preview.11 · beta</span>
+  <span class="tag">12.1.0-preview.13 · beta</span>
   <div class="links">
     <a href="index.html" data-i18n="nav.home">Home</a>
     <a href="api/a-scene-from-nothing.html" data-i18n="nav.guide">3D Guide</a>
@@ -58,7 +58,7 @@
     <p class="eyebrow" data-i18n="hero.eyebrow">Freeware · commercial use included</p>
     <h1 data-i18n="hero.title">A 3D viewport for Avalonia that actually works everywhere.</h1>
     <p class="lede" data-i18n="hero.lede">
-      Metallic-roughness PBR, shadows, glTF loading and triangle-accurate picking, in one control that renders through
+      Metallic-roughness PBR, shadows, HDR, glTF loading and triangle-accurate picking, in one control that renders through
       Metal or Vulkan on a Mac, OpenGL or Vulkan on Windows and Linux, WebGL 2 in a browser tab, and the CPU
       when a host offers no GPU at all — chosen at runtime, from the same binary.
     </p>
@@ -92,7 +92,7 @@
     </p>
 
     <p class="beta-note" data-i18n-html="hero.beta">
-      <strong>This is a beta.</strong> <code>12.1.0-preview.11</code> is a NuGet prerelease, which is why the
+      <strong>This is a beta.</strong> <code>12.1.0-preview.13</code> is a NuGet prerelease, which is why the
       flag is there. Everything below was measured on the code you would install; the suffix is there because
       the API may still move in response to the first people to use it.
     </p>
@@ -289,8 +289,8 @@
             and every pixel asks that map whether something stood in the way — on Metal, Vulkan, OpenGL,
             WebGL 2 and the CPU alike. The clock keeps time while it does it: the pendulum's shadow swings,
             the minute hand drags its own across four metres of floor, and now and then a cloud goes over the
-            sun and the map is handed to the lamp above the wheels instead. One light casts, and
-            <code>Scene.ShadowCastingLight</code> says which.
+            sun and the map is handed to the lamp above the wheels instead. This scene keeps to one map, and
+            <code>Scene.ShadowCastingLight</code> says which light holds it.
           </p>
         </figcaption>
       </figure>
@@ -481,11 +481,32 @@
         between two GPU APIs usually needs a relaunch, and why Vulkan on a Mac does not.
       </p>
     </a>
+    <a class="card" href="api/effects-that-are-not-in-the-scene.html">
+      <h3 data-i18n="concepts.c4.h">Effects that are not in the scene →</h3>
+      <p data-i18n="concepts.c4.p">
+        Captions, reticles, nameplates and scanlines. The three places a two-dimensional thing can live, which
+        of them keeps text at the screen's own resolution, and which of them a frame grab can see.
+      </p>
+    </a>
+    <a class="card" href="api/a-texture-that-is-a-program.html">
+      <h3 data-i18n="concepts.c5.h">A texture that is a program →</h3>
+      <p data-i18n="concepts.c5.p">
+        A screen, a sign or water computed rather than stored, in a dozen lines of SkSL. What a program is
+        given, which maps it can drive, and the two numbers that are its whole cost.
+      </p>
+    </a>
     <a class="card" href="api/gltf-mapping.html">
       <h3 data-i18n="concepts.c3.h">From a .glb file to these types →</h3>
       <p data-i18n="concepts.c3.p">
         Every part of a glTF file and the type it becomes — and the parts that do not come across at all,
         stated plainly rather than discovered later.
+      </p>
+    </a>
+    <a class="card" href="api/interior-lighting.html">
+      <h3 data-i18n="concepts.c6.h">Interior lighting and HDR →</h3>
+      <p data-i18n="concepts.c6.p">
+        A second shadowed light, contact occlusion, HDR environments and room probes. What each one fixes in
+        a room, what it costs, and how to tell whether the renderer you got can do it.
       </p>
     </a>
   </div>
@@ -512,11 +533,11 @@
       </p>
     </article>
     <article>
-      <h3 data-i18n="features.f2.h">Metallic-roughness PBR</h3>
+      <h3 data-i18n="features.f2.h">PBR that holds up indoors</h3>
       <p data-i18n="features.f2.p">
-        The glTF 2.0 model: base colour, metallic-roughness, normal, emissive and occlusion maps. Metals
-        reflect either an analytic sky-and-ground environment that ships nothing, or one equirectangular
-        image prefiltered into eight bands of roughness — image-based lighting without a cubemap.
+        The glTF 2.0 material model, each map with its own UV set. Two lights cast shadows at once, contact
+        occlusion darkens the gaps where furniture meets the floor, and linear HDR lets bloom follow real
+        brightness. Metals reflect an HDR image, and up to two rooms can each reflect their own.
       </p>
     </article>
     <article>
@@ -539,6 +560,22 @@
       <p data-i18n="features.f5.p">
         Images stay encoded until a renderer wants them, then decode and upload two per frame. A scene appears
         immediately and fills in, instead of allocating a hundred megabytes of RGBA before the first frame.
+      </p>
+    </article>
+    <article>
+      <h3 data-i18n="features.f7.h">A HUD that follows the scene</h3>
+      <p data-i18n="features.f7.p">
+        Ordinary Avalonia controls placed at world positions — nameplates, callouts, target markers — with
+        anchoring, edge-clamping for anything off screen, and fading for anything the scene is in front of.
+        Avalonia still draws them, so text stays sharp and layout, bindings and input all keep working.
+      </p>
+    </article>
+    <article>
+      <h3 data-i18n="features.f8.h">Textures that are programs</h3>
+      <p data-i18n="features.f8.p">
+        A material map computed by a few lines of SkSL with the scene's clock as an input, on any of four
+        map slots. A screen animates continuously instead of stepping through however many frames were
+        baked, and costs one texture however long it runs.
       </p>
     </article>
     <article>
@@ -594,7 +631,7 @@
       <h3 data-i18n="start.s1.h">1 · Add the package</h3>
       <pre><code>dotnet add package Ava3DControl --prerelease</code></pre>
       <p data-i18n-html="start.s1.p">
-        The flag is required while this is a preview. Pin <code>12.1.0-preview.11</code> exactly if you would
+        The flag is required while this is a preview. Pin <code>12.1.0-preview.13</code> exactly if you would
         rather nothing moved under you.
       </p>
 
@@ -651,16 +688,18 @@ View.Scene = scene;</code></pre>
     A short list is worth more than a long one you have to discover for yourself.
   </p>
   <ul>
-    <li data-i18n-html="limits.l1"><strong>One light casts shadows.</strong> As many lights as you like plus an environment, forward-shaded,
-        single pass — but only the first light that asks for shadows gets a map, and there are no cascades,
-        so a sun through a window and a lamp in the hand compete for the same one. More than sixteen lights
-        is not advised either way, because the CPU renderer pays for each one per vertex.</li>
+    <li data-i18n-html="limits.l1"><strong>Two lights cast shadows at most.</strong> As many lights as you like plus an environment,
+        forward-shaded, single pass — but only two of them get a shadow map, chosen by priority, and there are
+        no cascades, so a sun over a whole town spreads one map across all of it. More than sixteen lights is
+        not advised either way, because the CPU renderer pays for each one per vertex.</li>
     <li data-i18n-html="limits.l1b"><strong>Multisampling is not everywhere.</strong> <code>SampleCount</code> smooths edges on Metal and on
         OpenGL, which includes the browser; Vulkan and the software renderer take <code>RenderScale</code>
         instead, which renders larger and averages down and costs more to do it.</li>
-    <li data-i18n-html="limits.l2"><strong>No high-dynamic-range environments.</strong> An environment map is eight bits a channel, so it
-        cannot carry a sun ten thousand times brighter than the sky. Put the sun in a light.</li>
-    <li data-i18n-html="limits.l3"><strong>No animation or skinning.</strong> glTF node transforms are read; animation channels are not.</li>
+    <li data-i18n-html="limits.l2"><strong>No global illumination.</strong> Contact occlusion works from what is on screen and cannot see
+        past the edge of the frame, and a room probe is an image you supply rather than a reflection the scene
+        captures of itself as it changes.</li>
+    <li data-i18n-html="limits.l3"><strong>Skinning is solved on the CPU.</strong> A character that is moving re-uploads its vertices
+        every frame, and morph targets carry positions only.</li>
     <li data-i18n-html="limits.l4"><strong>No transparency sorting.</strong> Alpha masking works; blended transparency is not ordered.</li>
     <li data-i18n-html="limits.l5"><strong>Only binary glTF.</strong> A multi-file <code>.gltf</code> needs a URI resolver the browser
         makes awkward. Pack it to a <code>.glb</code> first.</li>
@@ -676,7 +715,7 @@ View.Scene = scene;</code></pre>
 
 <footer>
   <p data-i18n-html="footer.p1">
-    <strong>Ava3DControl 12.1.0-preview.11</strong> — a 3D viewport control for
+    <strong>Ava3DControl 12.1.0-preview.13</strong> — a 3D viewport control for
     <a href="https://avaloniaui.net/">Avalonia</a>.
     Freeware; see the licence in the repository for the exact terms.
   </p>

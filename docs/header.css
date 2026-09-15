@@ -7,19 +7,20 @@
  * defines, which is why the identical markup renders in this site's green palette and in AvaDevTools'
  * blue one without a fork.
  *
- * Required from the host: --bar (the bar's height) and --bg-alt --panel --line --text --dim --accent.
+ * Required from the host: --bg-alt --panel --line --text --dim --accent.
  *
- * Optional from the host: --bar-width and --bar-pad, which put the bar's contents on the same centred
- * column as the page beneath it. The bar itself stays full width — a sticky rule that stopped short of
- * the window edges would read as a floating box rather than as the top of the page — but a brand jammed
- * against the left edge of a wide monitor while the first heading below it starts two hundred pixels in
- * is the kind of misalignment that is invisible until it is pointed out and impossible to unsee after.
- * The defaults suit a single-column page; a site with a different content width says so.
+ * Header geometry belongs here, independently of the content below it. Home, guides and API pages use
+ * different content widths; letting them set the header width or height makes navigation jump between
+ * pages. --bar is also available to the page's sticky panels and anchor offsets.
  *
  * The feedback popup is a <details>. Disclosure is something HTML already does, so the header needs no
- * script — which matters, because the generated reference pages have none and are meant to keep working
- * from a file:// URL.
+ * script, including from a file:// URL.
  */
+
+:root { --bar: 58px; }
+
+/* A short page and a long page must centre the header on the same available width. */
+html { scrollbar-gutter: stable; }
 
 .bar {
   position: sticky;
@@ -27,6 +28,8 @@
   z-index: 20;
   background: var(--panel);
   border-bottom: 1px solid var(--line);
+  font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
 
 .bar .nav {
@@ -34,9 +37,9 @@
   align-items: center;
   gap: 16px;
   height: var(--bar);
-  max-width: var(--bar-width, 1240px);
+  max-width: 1240px;
   margin: 0 auto;
-  padding: 0 var(--bar-pad, 28px);
+  padding: 0 28px;
 }
 
 .brand {
@@ -66,6 +69,7 @@
 .tag {
   font-size: 11px;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
   letter-spacing: 0.04em;
   color: var(--accent);
   border: 1px solid var(--accent);
@@ -140,11 +144,10 @@
    The page links drop to their own row; the brand and the outbound links stay on the first one, because
    those are the two things worth reaching without thinking. */
 
-/* The bar is two rows below this width, so --bar — which is what anything scrolling to an anchor subtracts —
-   has to grow with it. That override lives in site.css and api.css rather than here, because both of them
-   load after this file and would otherwise put the 58px back. */
+/* The same breakpoint and anchor offset apply on every page. */
 
 @media (max-width: 860px) {
+  :root { --bar: 96px; }
   .bar .nav { flex-wrap: wrap; height: auto; padding: 10px 16px; row-gap: 10px; }
   /* The centring is what a narrow screen has no room for: below this width the content column is the
      window, so the max-width would only take the padding back off again. */

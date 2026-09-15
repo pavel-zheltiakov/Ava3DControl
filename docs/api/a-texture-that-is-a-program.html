@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A texture that is a program · Ava3DControl</title>
+<link rel="stylesheet" href="../header.css">
+<link rel="stylesheet" href="api.css">
+<script src="navigation.js" defer></script>
+<script src="assets/highlight/highlight.min.js" defer></script>
+<script src="assets/highlight/glsl.min.js" defer></script>
+<script src="highlighting.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#content">Skip to content</a>
+<header class="bar"><nav class="nav" aria-label="Site">
+  <a class="brand" href="../index.html" title="Home">Ava3D<span>Control</span></a>
+  <span class="tag">12.1.0-preview.13 · beta</span>
+  <div class="links">
+    <a href="../index.html">Home</a>
+    <a href="a-scene-from-nothing.html">3D Guide</a>
+    <a href="index.html">API Reference</a>
+    <a href="../releases.html">Releases</a>
+  </div>
+  <div class="links tools">
+    <details class="fb">
+      <summary>Feedback</summary>
+      <div class="fb-pop">
+        <a href="https://github.com/pavel-zheltiakov/Ava3DControl/issues"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.5-1.4-1.3-1.8-1.3-1.8-1.1-.7 0-.7 0-.7 1.2 0 1.9 1.2 1.9 1.2 1 1.8 2.8 1.3 3.5 1 0-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-6 0-1.2.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.4 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.1 0 4.7-2.8 5.7-5.5 6 .4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .3"/></svg><span><b>GitHub Issues</b><small>A bug, a missing thing, a question — in the open, where the answer helps the next person.</small></span></a>
+        <a href="https://t.me/avadevtools/199"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.9 4.6c.3-1.2-.9-2.2-2-1.7L2.7 9.7c-1.2.5-1.1 2.2.1 2.6l4.4 1.4 1.7 5.5c.3 1 1.6 1.3 2.3.5l2.4-2.5 4.5 3.3c.9.6 2.1.2 2.4-.9l3.4-14.9zM8.2 12.9l9.4-5.8c.4-.2.7.3.4.6l-7.7 7.2c-.3.3-.5.6-.5 1l-.3 2.3c0 .3-.5.4-.6.1l-1.1-3.7c-.2-.6.1-1.3.4-1.7z"/></svg><span><b>Telegram</b><small>The Ava3DControl topic in the AvaDevTools group, for anything shorter than an issue.</small></span></a>
+      </div>
+    </details>
+    <a class="nav-ico" href="https://github.com/pavel-zheltiakov/Ava3DControl" title="GitHub" aria-label="GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.5-1.4-1.3-1.8-1.3-1.8-1.1-.7 0-.7 0-.7 1.2 0 1.9 1.2 1.9 1.2 1 1.8 2.8 1.3 3.5 1 0-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-6 0-1.2.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.4 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.1 0 4.7-2.8 5.7-5.5 6 .4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .3"/></svg></a>
+    <a class="nav-ico" href="https://t.me/avadevtools/199" title="Telegram" aria-label="Telegram"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.9 4.6c.3-1.2-.9-2.2-2-1.7L2.7 9.7c-1.2.5-1.1 2.2.1 2.6l4.4 1.4 1.7 5.5c.3 1 1.6 1.3 2.3.5l2.4-2.5 4.5 3.3c.9.6 2.1.2 2.4-.9l3.4-14.9zM8.2 12.9l9.4-5.8c.4-.2.7.3.4.6l-7.7 7.2c-.3.3-.5.6-.5 1l-.3 2.3c0 .3-.5.4-.6.1l-1.1-3.7c-.2-.6.1-1.3.4-1.7z"/></svg></a>
+  </div>
+</nav></header>
+<button class="sidebar-toggle" aria-controls="docs-navigation" aria-expanded="false" hidden>Browse documentation</button>
+<div class="shell">
+<aside class="side" id="docs-navigation">
+<nav class="toc" aria-label="3D Guide"><p class="toc-heading">3D Guide</p><details class="group"><summary>3D Guide</summary><ul><li><a href="a-scene-from-nothing.html">1 · A scene from nothing</a></li><li><a href="moving-things-about.html">2 · Moving things about</a></li><li><a href="the-camera.html">3 · The camera</a></li><li><a href="turning-things.html">4 · Turning things</a></li><li><a href="surfaces-and-light.html">5 · Surfaces and light</a></li><li><a href="past-triangles.html">6 · Past triangles</a></li><li><a href="making-it-move.html">7 · Making it move</a></li><li><a href="making-it-fast.html">8 · Making it fast</a></li><li><a href="glossary.html">Glossary</a></li></ul></details><details class="group" open><summary>Concepts</summary><ul><li><a href="how-a-frame-happens.html">How a frame happens</a></li><li><a href="effects-that-are-not-in-the-scene.html">Effects that are not in the scene</a></li><li><a href="a-texture-that-is-a-program.html" class="current" aria-current="page">A texture that is a program</a></li><li><a href="choosing-a-renderer.html">How the renderer is chosen</a></li><li><a href="gltf-mapping.html">From a .glb file to these types</a></li><li><a href="interior-lighting.html">Interior lighting and HDR</a></li></ul></details></nav>
+</aside>
+<main id="content">
+<p class="crumb"><a href="index.html">Documentation</a> · Concepts</p><h1>A texture that is a program</h1><p class="lede">
+  A screen that animates is normally a stack of baked frames: seven kinds of console in three colours at
+  eight frames each is 168 images, a hundred and sixty-eight megabytes, and it still steps — because eight
+  frames is all there is. A program is one texture however long it runs, and it does not step. What it costs
+  instead is arithmetic, on the CPU, on your thread, and that cost is two numbers you set.
+</p>
+
+<h2 id="first">The first one</h2>
+
+<p>
+  A <a href="Ava3D.TextureProgram.html">TextureProgram</a> is a small program that computes an image. Hand it
+  source, put it on a material, and the map that would have been a file is computed instead:
+</p>
+
+<pre><code><span class="k">var</span> screen = <span class="k">new</span> TextureProgram(<span class="s">"""
+    uniform float2 uSize;
+    uniform float  uTime;
+
+    half4 main(float2 frag) {
+        float2 uv = frag / uSize;
+        float bar = step(fract(uv.x + uTime * 0.4), 0.5);
+        return half4(half3(0.3, 1.0, 0.5) * half(bar), 1.0);
+    }
+    """</span>)
+{
+    Size = <span class="k">new</span> PixelSize(192, 192),
+    UpdatesPerSecond = 10
+};
+
+console.Material.EmissiveProgram = screen;</code></pre>
+
+<p>
+  That is the whole of it. There is no toolchain, no build step and nothing to ship beside the assembly: the
+  language is <strong>SkSL</strong>, Skia's own shading language, which is already a dependency of this
+  library on every platform it runs on. It is GLSL-shaped, so the code above will look familiar to anyone who
+  has written a fragment <a class="term-link" href="glossary.html#g-shader">shader</a>, and it is deliberately restricted to what every backend can run.
+</p>
+
+<p>
+  The entry point is <code>half4 main(float2 frag)</code>, and <strong><code>frag</code> is in pixels, not in
+  the nought-to-one coordinates you are probably expecting</strong> — divide by <code>uSize</code> for those.
+</p>
+
+<p>
+  <strong>What it returns is premultiplied</strong>, which is Skia's rule for every runtime shader and not a
+  choice made here. At full opacity — which is nearly every screen, sign and readout — there is no
+  difference to notice. Where there is one, a half-covered red is
+  <code>half4(half3(1, 0, 0) * 0.5, 0.5)</code>, and writing the colour unscaled beside a half alpha asks for
+  a red twice as bright as red. The texture the program fills is straight, as
+  <a href="Ava3D.Texture.html">Texture.Pixels</a> promises; the conversion happens on the way in.
+</p>
+
+<p>
+  The source is compiled once, when you construct it, and a program that will not compile never reaches a
+  driver: <a href="Ava3D.TextureProgram.html">Error</a> holds the message, the texture stays transparent, and
+  nothing is evaluated. Check it while you are writing one.
+</p>
+
+<h2 id="where">Where it fits, and what the renderers see</h2>
+
+<div class="diagram">
+<svg viewBox="0 0 720 400" role="img" aria-labelledby="program-title program-desc">
+  <title id="program-title">Where a texture program sits in a frame</title>
+  <desc id="program-desc">
+    On the UI thread a TextureProgram is evaluated per pixel and writes into its own Texture in place,
+    bumping that texture's revision. Below the thread boundary the material's map is an ordinary texture,
+    which the renderer's cache re-uploads when the revision moves — none of the four backends knows that a
+    program exists.
+  </desc>
+
+  <defs>
+    <marker id="arrow-program" viewBox="0 0 10 10" refX="9" refY="5"
+            markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path class="d-head" d="M0 0 L10 5 L0 10 z"/>
+    </marker>
+  </defs>
+
+  <text class="d-band-label" x="14" y="22">UI thread — where the program runs</text>
+  <rect class="d-band" x="10" y="32" width="700" height="146" rx="10"/>
+
+  <rect class="d-box-accent" x="40" y="54" width="290" height="66" rx="8"/>
+  <text class="d-title" x="60" y="80">half4 main(float2 frag)</text>
+  <text class="d-sub" x="60" y="100">Per pixel, UpdatesPerSecond times a second.</text>
+
+  <path class="d-edge" d="M330 87 H386" marker-end="url(#arrow-program)"/>
+
+  <rect class="d-box" x="390" y="54" width="290" height="66" rx="8"/>
+  <text class="d-title" x="410" y="80">Texture</text>
+  <text class="d-sub" x="410" y="100">Same instance, pixels rewritten, revision bumped.</text>
+
+  <text class="d-note" x="40" y="148">Size × Size arithmetic. About 20 ms at 512², 1.3 ms at 128².</text>
+  <text class="d-note" x="40" y="166">LastEvaluation says which.</text>
+
+  <path class="d-rule" d="M10 200 H710"/>
+  <text class="d-note" x="14" y="194">the ordinary handover — nothing here is special</text>
+
+  <text class="d-band-label" x="14" y="240">Render thread — where it is just a map</text>
+  <rect class="d-band" x="10" y="250" width="700" height="136" rx="10"/>
+
+  <rect class="d-box" x="40" y="270" width="290" height="66" rx="8"/>
+  <text class="d-title" x="60" y="296">Material.EmissiveTexture</text>
+  <text class="d-sub" x="60" y="316">Re-uploaded when the revision moved.</text>
+
+  <path class="d-edge" d="M330 303 H386" marker-end="url(#arrow-program)"/>
+
+  <rect class="d-box-accent" x="390" y="270" width="290" height="66" rx="8"/>
+  <text class="d-title" x="410" y="296">Metal · Vulkan · OpenGL · Skia</text>
+  <text class="d-sub" x="410" y="316">None of them knows a program exists.</text>
+
+  <text class="d-note" x="40" y="366">So a program works on every backend, identically, from the day it is written.</text>
+</svg>
+</div>
+
+<p class="caption">
+  A program is a way of filling a texture, not a new kind of material. That is why it needed no change to any
+  of the four renderers, and why there is nothing to check before using one.
+</p>
+
+<p>
+  Four maps can be computed, and each one keeps the meaning it already had:
+</p>
+
+<table class="members">
+  <tbody>
+    <tr>
+      <td><code>BaseColorProgram</code></td>
+      <td>The <a class="term-link" href="glossary.html#g-albedo">albedo</a> map. <strong>sRGB-encoded</strong> — the renderers linearise it, so write the colour you
+          want to see, not its square.</td>
+    </tr>
+    <tr>
+      <td><code>EmissiveProgram</code></td>
+      <td>The emissive map, sRGB-encoded and multiplied by <code>EmissiveColor</code> — which must be
+          non-black or the map is multiplied away. Screens, signs and readouts are nearly always this one.</td>
+    </tr>
+    <tr>
+      <td><code>MetallicRoughnessProgram</code></td>
+      <td>The <a class="term-link" href="glossary.html#g-gltf">glTF</a> packing: <strong>green is <a class="term-link" href="glossary.html#g-roughness">roughness</a>, blue is <a class="term-link" href="glossary.html#g-metallic">metallic</a></strong>, red and alpha unused.
+          Linear data, not gamma-corrected. Rust, wear, wet patches, frost.</td>
+    </tr>
+    <tr>
+      <td><code>NormalProgram</code></td>
+      <td>A tangent-space <a class="term-link" href="glossary.html#g-normal-map">normal map</a>, linear, <code>+Z</code> out of the surface — so
+          <code>half4(n * 0.5 + 0.5, 1)</code>. Needs tangents on the mesh. This is what makes water.</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>
+  Assigning a program points the corresponding texture at the program's own
+  <a href="Ava3D.Texture.html">Texture</a>; clearing it takes the map away again, and changing the program's
+  <code>Size</code> moves the map to the new texture. From there everything downstream — the caches, the
+  uploads, the shaders — treats it as the ordinary texture it is. The texture can also be put on any other map
+  or on a <a href="Ava3D.SpriteNode.html">SpriteNode</a> directly, and the view still runs the program; only a
+  resize is not followed there, so assign it again after one.
+</p>
+
+<h2 id="inputs">What a program is given</h2>
+
+<p>
+  Four things, and nothing else. Declare what you use; anything you do not declare costs nothing.
+</p>
+
+<table class="members">
+  <tbody>
+    <tr>
+      <td><code>uniform float2 uSize;</code></td>
+      <td>The image's size in pixels. Filled in for you. <code>frag / uSize</code> is the nought-to-one
+          coordinate.</td>
+    </tr>
+    <tr>
+      <td><code>uniform float uTime;</code></td>
+      <td>The scene's clock in seconds, filled in for you. An absolute reading rather than a step, so a
+          program's phase is a function of the time. <strong>A program with no <code>uTime</code> in it is
+          evaluated once</strong> and then only when something is set on it, because nothing about it can
+          have changed.</td>
+    </tr>
+    <tr>
+      <td><code>Set(name, …)</code></td>
+      <td>Your own constants — <code>float</code>, <code>float2</code>, <code>float3</code>,
+          <code>float4</code>. This is how one piece of source becomes twenty different screens.</td>
+    </tr>
+    <tr>
+      <td><code>SetTexture(name, texture)</code></td>
+      <td>A map to sample, declared <code>uniform shader name;</code> and read with <code>name.eval(p)</code>.
+          <strong>The coordinates handed to <code>eval</code> are pixels in <em>this</em> program's image</strong>,
+          so scrolling or tiling it is arithmetic on them.</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>
+  What is <em>not</em> there is the point of the design. A program computes an image, so it never sees the
+  surface's <a class="term-link" href="glossary.html#g-normal">normal</a>, the direction you are looking from, the lights, or the scene behind the surface. Water
+  that ripples its own colour is one of these; water that bends what is behind it is not. Nothing a program
+  does reaches the lighting — it produces a map, and the material does what it has always done with that map.
+</p>
+
+<h2 id="cost">The two dials, which are the whole cost</h2>
+
+<p>
+  <strong>Evaluation is per pixel, on the CPU, on the UI thread.</strong> There is nothing hidden to find:
+  the cost is the number of pixels times the number of evaluations a second, and both are properties on the
+  object. On a quiet machine one evaluation is about <strong>20 ms at 512², and 1.3 ms at 128²</strong>.
+</p>
+
+<pre><code>screen.Size = <span class="k">new</span> PixelSize(128, 128);   <span class="c">// detail — halve it and you quarter the work</span>
+screen.UpdatesPerSecond = 8;                <span class="c">// rate — 30 by default, 0 means every frame</span></code></pre>
+
+<p>
+  <code>Size</code> is detail, not size in the scene: how large the surface appears is the mesh's business. A
+  console across a room does not need more than 128, and it reads the same at eight updates a second as at
+  sixty. Twenty screens at 128² and 8 Hz is about two milliseconds of work a second; twenty at 512² and 30 Hz
+  is not affordable at all, and the difference between those two sentences is entirely in these two lines.
+</p>
+
+<p>
+  <a href="Ava3D.TextureProgram.html">LastEvaluation</a> reports what one evaluation cost and
+  <code>Evaluations</code> how many there have been. Multiply them and that is what the program has spent.
+</p>
+
+<p>
+  Two things are handled for you. A program is <strong>given its own phase of its update period</strong>, so
+  twenty screens created together at thirty a second do not all come due on the same frame and cost twenty
+  evaluations in one hitch. And a program whose source has no clock in it is evaluated once, however high
+  the rate is set.
+</p>
+
+<h2 id="noise">Randomness that survives the crossing</h2>
+
+<p>
+  Three functions are available to every program without being declared:
+</p>
+
+<pre><code class="language-glsl"><span class="k">float</span> ava3dHash(<span class="k">float</span> x);      <span class="c">// 0..1 from a number</span>
+<span class="k">float</span> ava3dHash2(<span class="k">float2</span> p);    <span class="c">// 0..1 from a point</span>
+<span class="k">float</span> ava3dNoise(<span class="k">float2</span> p);    <span class="c">// smooth value noise</span></code></pre>
+
+<p>
+  Use them rather than the hash out of every shader tutorial. <code>fract(sin(x) * 43758.5453)</code> is the
+  one thing measured across two backends here that did <em>not</em> survive the crossing: the same picture
+  came back with a mean channel difference of <strong>0.057 against a bar of 0.002</strong>, because
+  multiplying by forty-three thousand and keeping the fraction turns one unit in the last place of
+  <code>sin</code> into a different random number. The permutation behind <code>ava3dHash</code> keeps every
+  intermediate an exact integer in a float; the same picture then agreed to 0.000028.
+</p>
+
+<p>
+  These are prepended to your source, and the line numbers in <code>Error</code> are corrected for them, so
+  the number in the message is the line in the code you wrote.
+</p>
+
+<h2 id="changing">Changing one, and putting it away</h2>
+
+<p>
+  Setting a constant or a texture marks the program dirty, and it is evaluated on the next tick whatever its
+  rate says — a knob turned by a user does not wait a third of a second for its picture. One piece of source
+  and one constant per surface is how a bank of screens is built:
+</p>
+
+<pre><code><span class="k">foreach</span> (<span class="k">var</span> (console, phase) <span class="k">in</span> consoles)
+{
+    <span class="k">var</span> program = <span class="k">new</span> TextureProgram(Source) { Size = <span class="k">new</span> PixelSize(128, 128) };
+    program.Set(<span class="s">"uConst"</span>, <span class="k">new</span> Vector4(phase, 0, 0, 0));
+    console.Material.EmissiveProgram = program;
+}</code></pre>
+
+<p>
+  Each surface needs its own instance, because a program owns one texture. What differs between them is a
+  handful of numbers.
+</p>
+
+<p>
+  <strong>A program is disposable</strong>, and the reason is that a compiled effect is a native object. A
+  game that builds a screen when a room is entered and drops it when the room is left would otherwise leave
+  one behind each time, released only when a finaliser eventually ran. Disposing a program that is still on a
+  material leaves the map as it was — the last picture it drew — and stops it changing.
+</p>
+
+<p>
+  One neighbouring fact, because it is the thing people meet next: <strong>a material is not watched</strong>.
+  Assigning or clearing a program is noticed, and so is anything a program does; changing something else on a
+  material that is already on screen is not, and
+  <a href="Ava3D.Material.html">Material.Refresh()</a> is how you say so. The demo's baked screen, which
+  steps its atlas by moving <code>UvOffset</code>, needs exactly that call.
+</p>
+
+<h2 id="recipes">Four things this turns out to be</h2>
+
+<ul>
+  <li><strong>A screen, a terminal, a CRT, a readout.</strong> The case it was built for, on
+      <code>EmissiveProgram</code>. It replaces an atlas that grows with how smoothly the thing moves.</li>
+  <li><strong>Water, and anything else that ripples.</strong> A <code>NormalProgram</code> whose normal is the
+      gradient of a couple of moving noise fields. The rim term you already have is the fresnel, and the
+      lighting does the rest.</li>
+  <li><strong>A dissolve, a burn-through, a shield taking a hit.</strong> Coverage in the alpha of a
+      <code>BaseColorProgram</code>, with <code>Material.AlphaCutoff</code> deciding where the hole is —
+      and the one recipe here where the premultiplied return above actually bites.</li>
+  <li><strong>Signage.</strong> <a href="Ava3D.Texture.html">Texture.FromText</a> into
+      <code>SetTexture</code>, then scroll it by arithmetic on the coordinates handed to <code>eval</code> —
+      one texture, any length of message.</li>
+</ul>
+
+<p>
+  What it is <em>not</em> is a way into the lighting. A fragment program that participates in shading — with
+  the interpolated normal, the view vector and the tangent frame — is a different feature and is not in this
+  release. If you find yourself wanting the scene behind the surface, that is the boundary you have reached.
+</p>
+
+<div class="try">
+  <h3>Run it</h3>
+  <p>Three programs against a baked eight-frame atlas of the same screen. Watch the right-hand one step.</p>
+  <pre><code>AVA3D_SCENE=<span class="s">"Programmable screens"</span> dotnet run --project samples/Ava3D.Demo.Desktop</code></pre>
+  <p>The same scene with the probe, which prints what each frame cost:</p>
+  <pre><code>AVA3D_SCENE=<span class="s">"Programmable screens"</span> AVA3D_PROBE=8 dotnet run --project samples/Ava3D.Demo.Desktop</code></pre>
+</div>
+
+</main>
+<aside class="article-side"><nav class="article-toc" aria-label="In this article"><p>In this article</p><ul><li><a href="#first">The first one</a></li><li><a href="#where">Where it fits, and what the renderers see</a></li><li><a href="#inputs">What a program is given</a></li><li><a href="#cost">The two dials, which are the whole cost</a></li><li><a href="#noise">Randomness that survives the crossing</a></li><li><a href="#changing">Changing one, and putting it away</a></li><li><a href="#recipes">Four things this turns out to be</a></li></ul></nav></aside>
+</div>
+<footer>
+  <p>Ava3DControl 12.1.0-preview.13 · the reference is generated from the XML documentation comments in the source.</p>
+  <p>
+    <a href="../index.html">Home</a> ·
+    <a href="https://github.com/pavel-zheltiakov/Ava3DControl">GitHub</a> ·
+    <a href="https://github.com/pavel-zheltiakov/Ava3DControl/issues">Issues</a> ·
+    <a href="https://t.me/avadevtools/199">Telegram</a>
+  </p>
+</footer>
+</body>
+</html>

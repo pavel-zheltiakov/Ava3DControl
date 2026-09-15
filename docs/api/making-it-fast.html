@@ -6,15 +6,20 @@
 <title>8 · Making it fast · Ava3DControl</title>
 <link rel="stylesheet" href="../header.css">
 <link rel="stylesheet" href="api.css">
+<script src="navigation.js" defer></script>
+<script src="assets/highlight/highlight.min.js" defer></script>
+<script src="assets/highlight/glsl.min.js" defer></script>
+<script src="highlighting.js" defer></script>
 </head>
 <body>
+<a class="skip-link" href="#content">Skip to content</a>
 <header class="bar"><nav class="nav" aria-label="Site">
   <a class="brand" href="../index.html" title="Home">Ava3D<span>Control</span></a>
-  <span class="tag">12.1.0-preview.12 · beta</span>
+  <span class="tag">12.1.0-preview.13 · beta</span>
   <div class="links">
     <a href="../index.html">Home</a>
     <a href="a-scene-from-nothing.html">3D Guide</a>
-    <a href="index.html#reference">API Reference</a>
+    <a href="index.html">API Reference</a>
     <a href="../releases.html">Releases</a>
   </div>
   <div class="links tools">
@@ -29,11 +34,12 @@
     <a class="nav-ico" href="https://t.me/avadevtools/199" title="Telegram" aria-label="Telegram"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.9 4.6c.3-1.2-.9-2.2-2-1.7L2.7 9.7c-1.2.5-1.1 2.2.1 2.6l4.4 1.4 1.7 5.5c.3 1 1.6 1.3 2.3.5l2.4-2.5 4.5 3.3c.9.6 2.1.2 2.4-.9l3.4-14.9zM8.2 12.9l9.4-5.8c.4-.2.7.3.4.6l-7.7 7.2c-.3.3-.5.6-.5 1l-.3 2.3c0 .3-.5.4-.6.1l-1.1-3.7c-.2-.6.1-1.3.4-1.7z"/></svg></a>
   </div>
 </nav></header>
+<button class="sidebar-toggle" aria-controls="docs-navigation" aria-expanded="false" hidden>Browse documentation</button>
 <div class="shell">
-<aside class="side">
-<nav class="toc" aria-label="Documentation"><a class="toc-top" href="index.html">Overview</a><details class="group" open><summary>3D Guide</summary><ul><li><a href="a-scene-from-nothing.html">1 · A scene from nothing</a></li><li><a href="moving-things-about.html">2 · Moving things about</a></li><li><a href="the-camera.html">3 · The camera</a></li><li><a href="turning-things.html">4 · Turning things</a></li><li><a href="surfaces-and-light.html">5 · Surfaces and light</a></li><li><a href="past-triangles.html">6 · Past triangles</a></li><li><a href="making-it-move.html">7 · Making it move</a></li><li><a class="current" aria-current="page" href="making-it-fast.html">8 · Making it fast</a><ul class="sub"><li><a href="#draw-calls">Draw calls, not triangles</a></li><li><a href="#share">Share meshes; do not copy them</a></li><li><a href="#instances">One node, many copies</a></li><li><a href="#merge">Merge what never moves apart</a></li><li><a href="#culling">What the camera cannot see</a></li><li><a href="#textures">Textures</a></li><li><a href="#snapshot">The per-frame snapshot</a></li><li><a href="#measure">Measure your own scene</a></li><li><a href="#pixels">How many pixels it draws</a></li><li><a href="#edges">Edges, and what smoothing them costs</a></li><li><a href="#cpu">When there is no GPU</a></li><li><a href="#checklist">The short version</a></li></ul></li><li><a href="glossary.html">Glossary</a></li></ul></details><details class="group"><summary>Concepts</summary><ul><li><a href="how-a-frame-happens.html">How a frame happens</a></li><li><a href="choosing-a-renderer.html">How the renderer is chosen</a></li><li><a href="gltf-mapping.html">From a .glb file to these types</a></li></ul></details><details class="group"><summary>The control</summary><ul><li><a href="Ava3D.Ava3DView.html">Ava3DView</a></li><li><a href="Ava3D.RenderTrigger.html">RenderTrigger</a></li></ul></details><details class="group"><summary>The scene</summary><ul><li><a href="Ava3D.Scene.html">Scene</a></li><li><a href="Ava3D.Node.html">Node</a></li><li><a href="Ava3D.MeshNode.html">MeshNode</a></li><li><a href="Ava3D.MeshInstance.html">MeshInstance</a></li><li><a href="Ava3D.NodeCollection.html">NodeCollection</a></li><li><a href="Ava3D.Camera.html">Camera</a></li></ul></details><details class="group"><summary>Lights</summary><ul><li><a href="Ava3D.Light.html">Light</a></li><li><a href="Ava3D.DirectionalLight.html">DirectionalLight</a></li><li><a href="Ava3D.PointLight.html">PointLight</a></li><li><a href="Ava3D.SpotLight.html">SpotLight</a></li><li><a href="Ava3D.LightCollection.html">LightCollection</a></li><li><a href="Ava3D.EnvironmentLight.html">EnvironmentLight</a></li></ul></details><details class="group"><summary>Sprites, lines and points</summary><ul><li><a href="Ava3D.SpriteNode.html">SpriteNode</a></li><li><a href="Ava3D.LineNode.html">LineNode</a></li><li><a href="Ava3D.PointsNode.html">PointsNode</a></li></ul></details><details class="group"><summary>Geometry</summary><ul><li><a href="Ava3D.Mesh.html">Mesh</a></li><li><a href="Ava3D.Primitives.html">Primitives</a></li><li><a href="Ava3D.BoundingBox.html">BoundingBox</a></li><li><a href="Ava3D.Batching.html">Batching</a></li></ul></details><details class="group"><summary>Maths</summary><ul><li><a href="Ava3D.Rotations.html">Rotations</a></li><li><a href="Ava3D.Spline.html">Spline</a></li><li><a href="Ava3D.Ease.html">Ease</a></li><li><a href="Ava3D.Scatter.html">Scatter</a></li></ul></details><details class="group"><summary>Materials and textures</summary><ul><li><a href="Ava3D.Material.html">Material</a></li><li><a href="Ava3D.BlendMode.html">BlendMode</a></li><li><a href="Ava3D.CullMode.html">CullMode</a></li><li><a href="Ava3D.Texture.html">Texture</a></li><li><a href="Ava3D.TextureWrap.html">TextureWrap</a></li><li><a href="Ava3D.TextureFilter.html">TextureFilter</a></li><li><a href="Ava3D.TextureFormat.html">TextureFormat</a></li><li><a href="Ava3D.UvSource.html">UvSource</a></li><li><a href="Ava3D.MappingSpace.html">MappingSpace</a></li><li><a href="Ava3D.DetailLayer.html">DetailLayer</a></li><li><a href="Ava3D.ShadingModel.html">ShadingModel</a></li><li><a href="Ava3D.MatcapTextureMode.html">MatcapTextureMode</a></li><li><a href="Ava3D.VertexAlphaMode.html">VertexAlphaMode</a></li></ul></details><details class="group"><summary>Loading files</summary><ul><li><a href="Ava3D.GltfLoader.html">GltfLoader</a></li><li><a href="Ava3D.Ktx2Loader.html">Ktx2Loader</a></li></ul></details><details class="group"><summary>Picking</summary><ul><li><a href="Ava3D.PickResult.html">PickResult</a></li><li><a href="Ava3D.PickEventArgs.html">PickEventArgs</a></li></ul></details><details class="group"><summary>Renderers</summary><ul><li><a href="Ava3D.RenderInfo.html">RenderInfo</a></li><li><a href="Ava3D.RendererFeature.html">RendererFeature</a></li><li><a href="Ava3D.RenderBackendKind.html">RenderBackendKind</a></li><li><a href="Ava3D.BackendOption.html">BackendOption</a></li><li><a href="Ava3D.BackendAvailability.html">BackendAvailability</a></li><li><a href="Ava3D.MissingComponent.html">MissingComponent</a></li><li><a href="Ava3D.Rendering.Gl.PlatformSupport.html">Rendering.Gl.PlatformSupport</a></li></ul></details><details class="group"><summary>Diagnostics</summary><ul><li><a href="Ava3D.Diagnostics.FrameCapture.html">Diagnostics.FrameCapture</a></li><li><a href="Ava3D.SelfTest.html">SelfTest</a></li><li><a href="Ava3D.OfflineRenderer.html">OfflineRenderer</a></li></ul></details><details class="group"><summary>Unsorted</summary><ul><li><a href="Ava3D.AnimationBlend.html">AnimationBlend</a></li><li><a href="Ava3D.AnimationClip.html">AnimationClip</a></li><li><a href="Ava3D.AnimationEventArgs.html">AnimationEventArgs</a></li><li><a href="Ava3D.AnimationInterpolation.html">AnimationInterpolation</a></li><li><a href="Ava3D.AnimationLayer.html">AnimationLayer</a></li><li><a href="Ava3D.AnimationMask.html">AnimationMask</a></li><li><a href="Ava3D.AnimationPath.html">AnimationPath</a></li><li><a href="Ava3D.AnimationReference.html">AnimationReference</a></li><li><a href="Ava3D.AnimationState.html">AnimationState</a></li><li><a href="Ava3D.AnimationStateCollection.html">AnimationStateCollection</a></li><li><a href="Ava3D.AnimationTrack.html">AnimationTrack</a></li><li><a href="Ava3D.Animator.html">Animator</a></li><li><a href="Ava3D.AppearanceKind.html">AppearanceKind</a></li><li><a href="Ava3D.AppearanceParameter.html">AppearanceParameter</a></li><li><a href="Ava3D.GltfModel.html">GltfModel</a></li><li><a href="Ava3D.JointBinding.html">JointBinding</a></li><li><a href="Ava3D.MaterialLookup.html">MaterialLookup</a></li><li><a href="Ava3D.MorphShapes.html">MorphShapes</a></li><li><a href="Ava3D.MorphWeights.html">MorphWeights</a></li><li><a href="Ava3D.Skin.html">Skin</a></li></ul></details></nav>
+<aside class="side" id="docs-navigation">
+<nav class="toc" aria-label="3D Guide"><p class="toc-heading">3D Guide</p><details class="group" open><summary>3D Guide</summary><ul><li><a href="a-scene-from-nothing.html">1 · A scene from nothing</a></li><li><a href="moving-things-about.html">2 · Moving things about</a></li><li><a href="the-camera.html">3 · The camera</a></li><li><a href="turning-things.html">4 · Turning things</a></li><li><a href="surfaces-and-light.html">5 · Surfaces and light</a></li><li><a href="past-triangles.html">6 · Past triangles</a></li><li><a href="making-it-move.html">7 · Making it move</a></li><li><a href="making-it-fast.html" class="current" aria-current="page">8 · Making it fast</a></li><li><a href="glossary.html">Glossary</a></li></ul></details><details class="group"><summary>Concepts</summary><ul><li><a href="how-a-frame-happens.html">How a frame happens</a></li><li><a href="effects-that-are-not-in-the-scene.html">Effects that are not in the scene</a></li><li><a href="a-texture-that-is-a-program.html">A texture that is a program</a></li><li><a href="choosing-a-renderer.html">How the renderer is chosen</a></li><li><a href="gltf-mapping.html">From a .glb file to these types</a></li><li><a href="interior-lighting.html">Interior lighting and HDR</a></li></ul></details></nav>
 </aside>
-<main>
+<main id="content">
 <p class="crumb"><a href="index.html">Documentation</a> · 3D Guide</p><h1>8 · Making it fast</h1><p class="lede">
   Performance advice is worthless without a number beside it, so this chapter has numbers. What a frame
   actually costs, which of your decisions move that cost, and how to measure your own scene rather than
@@ -53,7 +59,7 @@
   Here is the demo's stress scene, which is deliberately lopsided to make the point:
 </p>
 
-<pre><code>128,002 triangles · 126 draw calls · 120 fps</code></pre>
+<pre><code class="language-plaintext">128,002 triangles · 126 draw calls · 120 fps</code></pre>
 
 <p>
   A hundred and twenty-eight thousand triangles is nothing to a modern GPU. A hundred and twenty-six draw
@@ -115,7 +121,7 @@
   instances on the right, same mesh and same material on both sides:
 </p>
 
-<pre><code>800 crates · 402 draw calls · 9,602 triangles · 0.98 ms/render</code></pre>
+<pre><code class="language-plaintext">800 crates · 402 draw calls · 9,602 triangles · 0.98 ms/render</code></pre>
 
 <p>
   Four hundred of those draws are the left half. The right half is <strong>one</strong>. The two halves look
@@ -220,7 +226,7 @@ scene.Children.Add(<span class="k">new</span> MeshNode(whole, sharedMaterial)); 
   measured twice from the same build with the feature off and then on:
 </p>
 
-<pre><code>              culling off                 culling on          dropped
+<pre><code class="language-plaintext">              culling off                 culling on          dropped
  60 s     303 draws,  81,676 tri      39 draws,   7,004 tri       87%
 150 s     298 draws, 112,742 tri      23 draws,  12,376 tri       92%
 240 s   1,046 draws, 106,766 tri     967 draws,  72,652 tri        8%
@@ -237,7 +243,7 @@ scene.Children.Add(<span class="k">new</span> MeshNode(whole, sharedMaterial)); 
   Where it pays, it pays in time as well as in submission. The 60-second shot again, with the clock on it:
 </p>
 
-<pre><code>culling off · 2592×1302 · 303 draws · 81,676 triangles · 0.35 ms/render
+<pre><code class="language-plaintext">culling off · 2592×1302 · 303 draws · 81,676 triangles · 0.35 ms/render
 culling on  · 2592×1302 ·  39 draws ·  7,162 triangles · 0.20 ms/render</code></pre>
 
 <p>
@@ -245,7 +251,7 @@ culling on  · 2592×1302 ·  39 draws ·  7,162 triangles · 0.20 ms/render</co
   anything for you:
 </p>
 
-<pre><code>geometry : 39 draws, 7,004 triangles · culled 264 of 303 outside the view (87%)</code></pre>
+<pre><code class="language-plaintext">geometry : 39 draws, 7,004 triangles · culled 264 of 303 outside the view (87%)</code></pre>
 
 <p>
   The two knobs are on the scene. <code>FrustumCulling</code> switches it off, which is worth doing once when
@@ -476,6 +482,85 @@ view.RenderScale = 2;      <span class="c">// the whole frame rendered twice as 
   a 6K display gets you what fits rather than a black frame.
 </p>
 
+<h2 id="fewer-frames">Drawing fewer frames</h2>
+
+<p>
+  Everything above makes a frame cheaper. This asks a different question: was the frame needed? A model
+  viewer is nearly always orbiting something, so drawing at display rate is both simplest and right. An
+  application is nearly always not — a game on its inventory screen, a CAD tool with a dialog over the
+  viewport, a dashboard whose scene changed once when the data arrived. Every one of those is a GPU running
+  flat out to produce the same image, which on a laptop is fan noise and battery and in a browser tab is a
+  frame budget somebody else needed.
+</p>
+
+<p>
+  Two levers, and they are independent — one decides <em>whether</em> to draw, the other <em>how often</em>:
+</p>
+
+<pre><code>View.RenderTrigger = RenderTrigger.OnDemand;   <span class="c">// only after something changed</span>
+View.MaxFrameRate  = 30;                       <span class="c">// and never more often than this</span></code></pre>
+
+<p>
+  <strong>"Changed" means a message reached the renderer</strong>, and everything you would expect already
+  sends one: assigning <code>Scene</code>, mutating anything in a scene that is attached, orbiting, panning,
+  zooming, <code>InvalidateCamera</code>, <code>InvalidateScene</code>, and resizing the control. Interaction
+  stays smooth because a drag moves the camera and a moved camera is a message. An animation driven from a
+  clock needs nothing special either: a scene ticked once a frame is a scene that changed once a frame. The
+  saving is on the screens where nothing is being ticked at all.
+</p>
+
+<p>
+  What it cannot notice is a change nothing announced — writing into a <code>Mesh</code>'s arrays without
+  <code>InvalidateGeometry</code>, or into a <code>Material</code> without
+  <a href="Ava3D.Material.html">Refresh</a>. Under the default those omissions never show, because the next
+  frame was going to be drawn anyway; here they show as a picture that will not update.
+  <code>InvalidateScene</code> is the blunt instrument for anything that slips through.
+</p>
+
+<p>
+  <a href="Ava3D.Ava3DView.html">MaxFrameRate</a> is a ceiling rather than a clock, and it is suspended for
+  the length of a drag so that a cap chosen for a still screen does not make orbiting feel like a fault. It
+  can only ever remove frames, so a cap above what the display offers does nothing. And because frames arrive
+  only when the compositor offers one, the achievable rates are the display's divided by a whole number:
+  <strong>a cap of 24 on a 60 Hz panel delivers 20</strong>, because the alternative is 30 and 30 is more
+  than was asked for.
+</p>
+
+<p>
+  <strong>What it caps is how often this control asks to be redrawn</strong>, which is not quite the same as
+  how often it is redrawn: a compositor also draws a visual when the window around it changes, and nothing
+  here can decline that. Measured on the demo, whose diagnostics panel refreshes four times a second — a cap
+  of 1 rendered 5.3 times a second, a cap of 12 rendered 15.4, and a cap of 30 rendered 32.6. The same three
+  or four extra frames each time, not a proportion. The saving is real and large, and anything else in the
+  window that repaints on its own is a floor under it.
+</p>
+
+<h3>How much is left running</h3>
+
+<p>
+  <a href="Ava3D.RenderInfo.html">RenderInfo</a> reports the pacing as well as the cost:
+  <code>MaxFrameRate</code> says what is actually in force (zero while the user is orbiting),
+  <code>RepaintWaitMilliseconds</code> and <code>LongestRepaintWaitMilliseconds</code> say how long the
+  compositor took to answer a request for a frame, <code>LateFrames</code> counts the answers that took over
+  a tenth of a second, and <code>PacingSummary</code> is the one line of it a diagnostics panel wants.
+</p>
+
+<p>
+  <strong>Know what that last group can and cannot see.</strong> It measures a render thread that has been
+  parked — which is a real failure, and on macOS a common one. It cannot see a window that is presenting a
+  stale picture while everything behind it runs: through eleven seconds of exactly that, every counter in the
+  process reads healthy, including these, and the only instrument that disagrees is a screen recording. That
+  is worth knowing before you trust a green dashboard.
+</p>
+
+<p>
+  One interaction worth expecting. A <a href="Ava3D.TextureProgram.html">TextureProgram</a> keeps a surface
+  moving with nothing else in the scene changing, and it asks for a redraw when it evaluates — so it works
+  under <code>OnDemand</code>, but at the rate the compositor answers rather than at its own. The demo's
+  screens scene, three programs at ten a second: 118 frames a second continuous, 13 to 15 on demand,
+  and the picture animates in both.
+</p>
+
 <h2 id="cpu">When there is no GPU</h2>
 
 <p>
@@ -485,7 +570,7 @@ view.RenderScale = 2;      <span class="c">// the whole frame rendered twice as 
   Contact scene, the same moment and the same window, the two renderers side by side:
 </p>
 
-<pre><code>Metal · 2592×1302 · 68 draws · 15,798 triangles ·  0.22 ms/render
+<pre><code class="language-plaintext">Metal · 2592×1302 · 68 draws · 15,798 triangles ·  0.22 ms/render
 Skia  · 2592×1302 · 68 draws ·  6,872 triangles · 11.45 ms/render</code></pre>
 
 <p>
@@ -523,6 +608,9 @@ Skia  · 2592×1302 · 68 draws ·  6,872 triangles · 11.45 ms/render</code></p
       <code>Texture</code> when a map changes.</li>
   <li><strong>Smooth edges with <code>SampleCount</code></strong> before reaching for <code>RenderScale</code>
       — the first costs a fraction of the second, and edges are most of what crawls.</li>
+  <li><strong>Stop drawing when nothing is happening</strong> — <code>RenderTrigger.OnDemand</code> for a
+      screen that mostly sits still, and <code>MaxFrameRate</code> when it moves more slowly than the
+      display.</li>
   <li><strong>Measure before and after.</strong> Every claim on this page came from the probe, and yours can
       too.</li>
 </ul>
@@ -536,6 +624,9 @@ Skia  · 2592×1302 · 68 draws ·  6,872 triangles · 11.45 ms/render</code></p
   <p>And the culling pair — one build, one shot of the film, the feature off and then on:</p>
   <pre><code>AVA3D_STORY=1 AVA3D_STORY_AT=300 AVA3D_CULL=0 AVA3D_PROBE=8 dotnet run --project samples/Ava3D.Demo.Desktop
 AVA3D_STORY=1 AVA3D_STORY_AT=300             AVA3D_PROBE=8 dotnet run --project samples/Ava3D.Demo.Desktop</code></pre>
+  <p>The frame-rate ceiling, and the same scene left to draw only when something changes:</p>
+  <pre><code>AVA3D_SCENE=<span class="s">"Programmable screens"</span> AVA3D_MAXFPS=12   AVA3D_PROBE=8 dotnet run --project samples/Ava3D.Demo.Desktop
+AVA3D_SCENE=<span class="s">"Programmable screens"</span> AVA3D_ONDEMAND=1 AVA3D_PROBE=8 dotnet run --project samples/Ava3D.Demo.Desktop</code></pre>
   <p>The two anti-aliasing levers, on a scene made of thin edges — watch the clock face:</p>
   <pre><code>AVA3D_SCENE=<span class="s">"Clock tower"</span> AVA3D_SAMPLES=4      dotnet run --project samples/Ava3D.Demo.Desktop
 AVA3D_SCENE=<span class="s">"Clock tower"</span> AVA3D_RENDER_SCALE=2 dotnet run --project samples/Ava3D.Demo.Desktop</code></pre>
@@ -547,9 +638,10 @@ AVA3D_SCENE=<span class="s">"Clock tower"</span> AVA3D_RENDER_SCALE=2 dotnet run
 </p>
 
 </main>
+<aside class="article-side"><nav class="article-toc" aria-label="In this article"><p>In this article</p><ul><li><a href="#draw-calls">Draw calls, not triangles</a></li><li><a href="#share">Share meshes; do not copy them</a></li><li><a href="#instances">One node, many copies</a></li><li><a href="#merge">Merge what never moves apart</a></li><li><a href="#culling">What the camera cannot see</a></li><li><a href="#textures">Textures</a></li><li><a href="#snapshot">The per-frame snapshot</a></li><li><a href="#measure">Measure your own scene</a></li><li><a href="#pixels">How many pixels it draws</a></li><li><a href="#edges">Edges, and what smoothing them costs</a></li><li><a href="#fewer-frames">Drawing fewer frames</a></li><li><a href="#cpu">When there is no GPU</a></li><li><a href="#checklist">The short version</a></li></ul></nav></aside>
 </div>
 <footer>
-  <p>Ava3DControl 12.1.0-preview.12 · the reference is generated from the XML documentation comments in the source.</p>
+  <p>Ava3DControl 12.1.0-preview.13 · the reference is generated from the XML documentation comments in the source.</p>
   <p>
     <a href="../index.html">Home</a> ·
     <a href="https://github.com/pavel-zheltiakov/Ava3DControl">GitHub</a> ·

@@ -94,8 +94,11 @@ internal sealed class Recorder
         // whatever it is handed — see StoryScene.Update — so a non-zero one would put every frame that far
         // past where this thinks it is. AVA3D_FILM_FROM is how a stretch is asked for; it is applied to the
         // clock this owns rather than to the scene's.
-        Environment.SetEnvironmentVariable("AVA3D_STORY", "1");
+        var calibration = Environment.GetEnvironmentVariable("AVA3D_SCENE")?.Replace(" ", "")
+            .Equals("PBRcalibration", StringComparison.OrdinalIgnoreCase) == true;
+        Environment.SetEnvironmentVariable("AVA3D_STORY", calibration ? "0" : "1");
         Environment.SetEnvironmentVariable("AVA3D_STORY_AT", "0");
+        if (calibration) Environment.SetEnvironmentVariable("AVA3D_PBR_MOTION", "1");
 
         // Zero, not the default 120: every arm here is meant to take the very next frame, and a counter
         // still climbing to its default would silently eat the first two seconds of the film.
@@ -194,13 +197,15 @@ internal sealed class Recorder
     /// Called after the film has been moved to <see cref="Second"/> and before the frame is asked for, so
     /// what the renderer draws next is what this is about to be handed.
     /// </summary>
-    public void Arm(string? caption)
+    public void Arm(string? caption, Camera? camera = null)
     {
         _captions.Add($"{_index}\t{Second:0.###}\t{caption?.Replace('\t', ' ') ?? ""}");
         _waiting = true;
 
 #if !AVA3D_FROM_PACKAGE
-        FrameCapture.Next(Path.Combine(_directory, $"frame-{_index:000000}.png"));
+        var path = Path.Combine(_directory, $"frame-{_index:000000}.png");
+        if (camera is null) FrameCapture.Next(path);
+        else FrameCapture.Next(path, camera);
 #endif
     }
 

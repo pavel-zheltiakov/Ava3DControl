@@ -125,6 +125,24 @@ public abstract class DemoScene
     /// </summary>
     public virtual bool FramesItself => false;
 
+    /// <summary>
+    /// Ordinary Avalonia controls this scene wants placed at positions in it.
+    ///
+    /// Called once, after <see cref="Build"/>, with the shell's overlay panel — already emptied, already
+    /// pointed at the view. Add children with <c>Ava3DOverlay.SetWorldPosition</c> and the rest of its
+    /// attached properties and the panel keeps them on their positions as the camera moves.
+    ///
+    /// Nearly every scene leaves this alone, which is the point of it being a hook rather than part of
+    /// <see cref="Build"/>: a marker is not scene content. It is a control in the window, drawn by
+    /// Avalonia at the screen's own resolution with layout, styling and input intact, and the 3D side of
+    /// it is one number — where a world position lands on the control.
+    ///
+    /// Positions given here are world positions, so a scene that moves the thing a marker names moves the
+    /// marker by moving the thing — see <see cref="Update(Scene, double)"/> and
+    /// <c>Ava3DOverlay.SetWorldPosition</c>, which can be reassigned at any time.
+    /// </summary>
+    public virtual void Overlay(Ava3DOverlay overlay) { }
+
     /// <summary>Whether this scene wants <see cref="Update(Scene, double)"/> called.</summary>
     public virtual bool Animates => false;
 
