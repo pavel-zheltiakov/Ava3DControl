@@ -15,7 +15,7 @@
 <a class="skip-link" href="#content">Skip to content</a>
 <header class="bar"><nav class="nav" aria-label="Site">
   <a class="brand" href="../index.html" title="Home">Ava3D<span>Control</span></a>
-  <span class="tag">12.1.0-preview.13 · beta</span>
+  <span class="tag">12.1.0-preview.14 · beta</span>
   <div class="links">
     <a href="../index.html">Home</a>
     <a href="a-scene-from-nothing.html">3D Guide</a>
@@ -37,7 +37,7 @@
 <button class="sidebar-toggle" aria-controls="docs-navigation" aria-expanded="false" hidden>Browse documentation</button>
 <div class="shell">
 <aside class="side" id="docs-navigation">
-<nav class="toc" aria-label="3D Guide"><p class="toc-heading">3D Guide</p><details class="group"><summary>3D Guide</summary><ul><li><a href="a-scene-from-nothing.html">1 · A scene from nothing</a></li><li><a href="moving-things-about.html">2 · Moving things about</a></li><li><a href="the-camera.html">3 · The camera</a></li><li><a href="turning-things.html">4 · Turning things</a></li><li><a href="surfaces-and-light.html">5 · Surfaces and light</a></li><li><a href="past-triangles.html">6 · Past triangles</a></li><li><a href="making-it-move.html">7 · Making it move</a></li><li><a href="making-it-fast.html">8 · Making it fast</a></li><li><a href="glossary.html">Glossary</a></li></ul></details><details class="group" open><summary>Concepts</summary><ul><li><a href="how-a-frame-happens.html">How a frame happens</a></li><li><a href="effects-that-are-not-in-the-scene.html" class="current" aria-current="page">Effects that are not in the scene</a></li><li><a href="a-texture-that-is-a-program.html">A texture that is a program</a></li><li><a href="choosing-a-renderer.html">How the renderer is chosen</a></li><li><a href="gltf-mapping.html">From a .glb file to these types</a></li><li><a href="interior-lighting.html">Interior lighting and HDR</a></li></ul></details></nav>
+<nav class="toc" aria-label="3D Guide"><p class="toc-heading">3D Guide</p><details class="group"><summary>3D Guide</summary><ul><li><a href="a-scene-from-nothing.html">1 · A scene from nothing</a></li><li><a href="moving-things-about.html">2 · Moving things about</a></li><li><a href="the-camera.html">3 · The camera</a></li><li><a href="turning-things.html">4 · Turning things</a></li><li><a href="surfaces-and-light.html">5 · Surfaces and light</a></li><li><a href="past-triangles.html">6 · Past triangles</a></li><li><a href="making-it-move.html">7 · Making it move</a></li><li><a href="making-it-fast.html">8 · Making it fast</a></li><li><a href="glossary.html">Glossary</a></li></ul></details><details class="group" open><summary>Concepts</summary><ul><li><a href="how-a-frame-happens.html">How a frame happens</a></li><li><a href="effects-that-are-not-in-the-scene.html" class="current" aria-current="page">Effects that are not in the scene</a></li><li><a href="a-texture-that-is-a-program.html">A texture that is a program</a></li><li><a href="choosing-a-renderer.html">How the renderer is chosen</a></li><li><a href="gltf-mapping.html">From a .glb file to these types</a></li><li><a href="interior-lighting.html">Interior lighting and HDR</a></li><li><a href="deploying-to-the-browser.html">Deploying to the browser</a></li></ul></details></nav>
 </aside>
 <main id="content">
 <p class="crumb"><a href="index.html">Documentation</a> · Concepts</p><h1>Effects that are not in the scene</h1><p class="lede">
@@ -278,28 +278,33 @@
     <tr>
       <td><strong>A sibling control</strong></td>
       <td>Anything the scene does not own: panels, readouts, toolbars, captions, a whole HUD. Sharpest text,
-          full framework. Cannot be occluded, does not move with the scene, invisible to a frame grab.</td>
+          full framework. Cannot be occluded, does not move with the scene, invisible to a capture of the
+          view alone.</td>
     </tr>
     <tr>
       <td><strong><code>Ava3DOverlay</code></strong></td>
       <td>2D that belongs to something in the scene but should stay readable at any distance: nameplates,
           callouts, target reticles, waypoint markers. Same text quality and same framework as above, plus
-          occlusion and edge-clamping. Still invisible to a frame grab.</td>
+          occlusion and edge-clamping. Still invisible to a capture of the view alone.</td>
     </tr>
     <tr>
       <td><strong><code>LabelNode</code> and geometry</strong></td>
       <td>Things that are part of the place: signage, plaques, hull markings, title cards. Occluded, lit and
-          perspective-correct, identical on all four renderers, and the only option a capture records. Text is
-          resampled by perspective, so it is never as crisp as the two above.</td>
+          perspective-correct, identical on all four renderers, and the only option a capture of the view
+          alone records. Text is resampled by perspective, so it is never as crisp as the two above.</td>
     </tr>
   </tbody>
 </table>
 
 <p>
   The last column is worth restating, because it surprises people building a demo reel or a regression test.
-  <a href="Ava3D.Diagnostics.FrameCapture.html">FrameCapture</a> and the demo's <code>AVA3D_CAPTURE</code>
-  switch photograph the control's own surface — the picture, and nothing composited over it. If a caption has
-  to be in the recording, either it is geometry, or it is burned in afterwards from a caption track.
+  <code>CaptureAsync</code> — and the demo's <code>AVA3D_CAPTURE</code> switch, and the obsolete
+  <a href="Ava3D.Diagnostics.FrameCapture.html">FrameCapture</a> behind it — photographs the control's own
+  picture, bloom and vignette included and nothing composited over it. For the two rows above as well, ask
+  for <code>ComposeAsync(root)</code> instead: it captures the frame and then renders the tree over it, so a
+  caption or a nameplate is in the picture exactly as it was on screen — see
+  <a href="how-a-frame-happens.html#capturing">capturing a frame</a>. A recording that wants the sharpest
+  possible caption can still burn one in afterwards from a caption track.
 </p>
 
 <h2 id="whole-picture">Effects over the whole picture</h2>
@@ -330,7 +335,7 @@
 <aside class="article-side"><nav class="article-toc" aria-label="In this article"><p>In this article</p><ul><li><a href="#three-places">Three places a thing can be drawn</a></li><li><a href="#over-the-picture">Over the picture</a></li><li><a href="#anchored">Anchored to something in the scene</a></li><li><a href="#in-the-scene">In the scene</a></li><li><a href="#choosing">Choosing between the three</a></li><li><a href="#whole-picture">Effects over the whole picture</a></li></ul></nav></aside>
 </div>
 <footer>
-  <p>Ava3DControl 12.1.0-preview.13 · the reference is generated from the XML documentation comments in the source.</p>
+  <p>Ava3DControl 12.1.0-preview.14 · the reference is generated from the XML documentation comments in the source.</p>
   <p>
     <a href="../index.html">Home</a> ·
     <a href="https://github.com/pavel-zheltiakov/Ava3DControl">GitHub</a> ·

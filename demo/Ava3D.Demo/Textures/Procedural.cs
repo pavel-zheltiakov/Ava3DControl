@@ -14,9 +14,19 @@ namespace Ava3D.Demo.Textures;
 ///
 /// Everything is emitted as PNG bytes because that is what <see cref="Texture"/> takes — images stay encoded
 /// until a renderer needs them, so a browser build never holds more than one decoded image at a time.
+///
+/// <b>The same arguments give the same <see cref="Texture"/> object.</b> The renderers keep textures by
+/// identity, and a scene the demo rebuilds on every visit used to make new images each time — the same
+/// pixels, decoded and uploaded again, while the previous visit's copies were still resident under the
+/// policy. Handing the earlier object back is what makes a second visit cost nothing; it is also why a
+/// map must not be written into after it is made.
 /// </summary>
 public static class Procedural
 {
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, Texture> Made = new();
+
+    private static Texture Once(string key, Func<Texture> make) => Made.GetOrAdd(key, _ => make());
+
     /// <summary>
     /// The five maps of one surface, generated together.
     ///
@@ -57,7 +67,7 @@ public static class Procedural
         if (light == default) light = new SKColor(226, 228, 232);
         if (dark == default) dark = new SKColor(38, 41, 48);
 
-        return Encode(size, name, wrap, (x, y, px) =>
+        return Once($"checker {size} {cells} {light} {dark} {wrap} {name}", () => Encode(size, name, wrap, (x, y, px) =>
         {
             var cell = (x * cells / size + y * cells / size) % 2 == 0;
             var c = cell ? light : dark;
@@ -65,7 +75,7 @@ public static class Procedural
             px[1] = c.Green;
             px[2] = c.Blue;
             px[3] = 255;
-        });
+        }));
     }
 
     /// <summary>
@@ -73,7 +83,7 @@ public static class Procedural
     /// with u, green with v, and the lines mark tenths.
     /// </summary>
     public static Texture UvGrid(int size = 512, TextureWrap wrap = TextureWrap.Repeat, string name = "uv grid")
-        => Encode(size, name, wrap, (x, y, px) =>
+        => Once($"uv grid {size} {wrap} {name}", () => Encode(size, name, wrap, (x, y, px) =>
         {
             var u = x / (float)(size - 1);
             var v = y / (float)(size - 1);
@@ -92,7 +102,7 @@ public static class Procedural
             px[1] = Byte(g);
             px[2] = Byte(b);
             px[3] = 255;
-        });
+        }));
 
     /// <summary>
     /// A riveted, grooved metal panel — base colour, metallic-roughness, normal, emissive and occlusion, all
@@ -244,7 +254,10 @@ public static class Procedural
         });
 
     /// <summary>A field of round dents and bumps, as a normal map. Useful on its own for a "hammered" look.</summary>
-    public static Texture Dimples(int size = 512, int count = 10, TextureWrap wrap = TextureWrap.Repeat)
+    public static Texture Dimples(int size = 512, int count = 10, TextureWrap wrap = TextureWrap.Repeat) =>
+        Once($"dimples {size} {count} {wrap}", () => DimplesOnce(size, count, wrap));
+
+    private static Texture DimplesOnce(int size, int count, TextureWrap wrap)
     {
         var height = new float[size * size];
         var radius = size / (float)count * 0.42f;

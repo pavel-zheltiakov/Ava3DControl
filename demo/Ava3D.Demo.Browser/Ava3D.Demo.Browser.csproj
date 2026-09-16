@@ -55,47 +55,17 @@
     <PackageReference Include="Avalonia.Browser" />
   </ItemGroup>
 
-  <ItemGroup>
-    <!--
-      The five assemblies that reach native code through a function pointer, kept whole through the
-      trimmer. Without this the application publishes cleanly and then draws nothing.
-
-      GlEntryPoints binds every GL function this renderer needs beyond Avalonia's own set as an
-      [UnmanagedFunctionPointer] delegate handed to Marshal.GetDelegateForFunctionPointer, and Avalonia
-      and SkiaSharp reach their own native layers the same way. Calling one in WebAssembly needs a
-      trampoline for that exact signature, and WasmBuildNative generates those by scanning the
-      application for the signatures it uses. Nothing references those delegate types statically — they
-      are reached through a generic — so the trimmer takes them, the scan then finds no signatures to
-      build, and the first GL call aborts the runtime at aot-runtime-wasm.c:188 with an ExitStatus
-      carrying no message. The picture is black, no exception escapes, and every diagnostic the
-      application prints about itself says nothing is wrong. That is the failure that kept this demo on
-      an untrimmed build for three releases.
-
-      The CPU renderer survives trimming without any of this, because it never calls a GL entry point —
-      which is why the fault looked like "publishing is broken" rather than "the GL path is".
-
-      The set is deliberately generous rather than minimal: it costs 1.5 MB brotli against a
-      twenty-megabyte saving, and a narrower list would be a thing to rediscover the next time a
-      dependency moves. What it buys is the trimmed build, which is the only way to get
-      RunAOTCompilation — and that is worth ten times the frame rate on the CPU renderer.
-
-      Four of these five now ship inside the package, as src/Ava3D/ILLink.Descriptors.xml, so a consumer
-      needs none of this — measured at OpenGL ES 3.0 and 119.8 fps with this whole ItemGroup deleted. They
-      stay here because build-demo.sh publishes with Ava3DFromPackage=true against the version on nuget,
-      and no published version carries that file yet. Delete the group once one does.
-
-      Ava3D is in the list and does not need to be. Its own GL entry points survive trimming unrooted,
-      because Bind<GlUniform3f>("glUniform3f") names the delegate type as a concrete generic argument,
-      which is a static reference — the linked assembly still carries all fifteen with this line removed.
-      Kept only so the set stays the one that was actually measured together; the descriptor names the four
-      that matter.
-    -->
-    <TrimmerRootAssembly Include="Ava3D" />
-    <TrimmerRootAssembly Include="Avalonia.OpenGL" />
-    <TrimmerRootAssembly Include="Avalonia.Base" />
-    <TrimmerRootAssembly Include="Avalonia.Skia" />
-    <TrimmerRootAssembly Include="SkiaSharp" />
-  </ItemGroup>
+  <!--
+    No TrimmerRootAssembly, on purpose. This head used to root five assemblies whole — Ava3D,
+    Avalonia.OpenGL, Avalonia.Base, Avalonia.Skia and SkiaSharp — against a failure that is silent: a
+    trimmed publish that loses a delegate type the GL layer reaches by function pointer aborts the runtime
+    on the first GL call at aot-runtime-wasm.c:188, with an ExitStatus carrying no message and a black
+    page. What the trimmer must keep now ships inside the package, as src/Ava3D/ILLink.Descriptors.xml,
+    and every published version since preview.13 carries it; a consumer roots nothing, and neither does
+    this head. samples/Ava3D.Browser.Minimal is the measurement — a publish with TrimMode=full, no roots
+    and no NoWarn, driven in a real Chrome by tools/browser-probe.py — and the guide, Deploying to the
+    browser, is where the result is written down.
+  -->
 
   <ItemGroup>
     <ProjectReference Include="..\Ava3D.Demo\Ava3D.Demo.csproj" />

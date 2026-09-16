@@ -15,7 +15,7 @@
 <a class="skip-link" href="#content">Skip to content</a>
 <header class="bar"><nav class="nav" aria-label="Site">
   <a class="brand" href="../index.html" title="Home">Ava3D<span>Control</span></a>
-  <span class="tag">12.1.0-preview.13 · beta</span>
+  <span class="tag">12.1.0-preview.14 · beta</span>
   <div class="links">
     <a href="../index.html">Home</a>
     <a href="a-scene-from-nothing.html">3D Guide</a>
@@ -37,7 +37,7 @@
 <button class="sidebar-toggle" aria-controls="docs-navigation" aria-expanded="false" hidden>Browse documentation</button>
 <div class="shell">
 <aside class="side" id="docs-navigation">
-<nav class="toc" aria-label="3D Guide"><p class="toc-heading">3D Guide</p><details class="group"><summary>3D Guide</summary><ul><li><a href="a-scene-from-nothing.html">1 · A scene from nothing</a></li><li><a href="moving-things-about.html">2 · Moving things about</a></li><li><a href="the-camera.html">3 · The camera</a></li><li><a href="turning-things.html">4 · Turning things</a></li><li><a href="surfaces-and-light.html">5 · Surfaces and light</a></li><li><a href="past-triangles.html">6 · Past triangles</a></li><li><a href="making-it-move.html">7 · Making it move</a></li><li><a href="making-it-fast.html">8 · Making it fast</a></li><li><a href="glossary.html">Glossary</a></li></ul></details><details class="group" open><summary>Concepts</summary><ul><li><a href="how-a-frame-happens.html">How a frame happens</a></li><li><a href="effects-that-are-not-in-the-scene.html">Effects that are not in the scene</a></li><li><a href="a-texture-that-is-a-program.html">A texture that is a program</a></li><li><a href="choosing-a-renderer.html">How the renderer is chosen</a></li><li><a href="gltf-mapping.html">From a .glb file to these types</a></li><li><a href="interior-lighting.html" class="current" aria-current="page">Interior lighting and HDR</a></li></ul></details></nav>
+<nav class="toc" aria-label="3D Guide"><p class="toc-heading">3D Guide</p><details class="group"><summary>3D Guide</summary><ul><li><a href="a-scene-from-nothing.html">1 · A scene from nothing</a></li><li><a href="moving-things-about.html">2 · Moving things about</a></li><li><a href="the-camera.html">3 · The camera</a></li><li><a href="turning-things.html">4 · Turning things</a></li><li><a href="surfaces-and-light.html">5 · Surfaces and light</a></li><li><a href="past-triangles.html">6 · Past triangles</a></li><li><a href="making-it-move.html">7 · Making it move</a></li><li><a href="making-it-fast.html">8 · Making it fast</a></li><li><a href="glossary.html">Glossary</a></li></ul></details><details class="group" open><summary>Concepts</summary><ul><li><a href="how-a-frame-happens.html">How a frame happens</a></li><li><a href="effects-that-are-not-in-the-scene.html">Effects that are not in the scene</a></li><li><a href="a-texture-that-is-a-program.html">A texture that is a program</a></li><li><a href="choosing-a-renderer.html">How the renderer is chosen</a></li><li><a href="gltf-mapping.html">From a .glb file to these types</a></li><li><a href="interior-lighting.html" class="current" aria-current="page">Interior lighting and HDR</a></li><li><a href="deploying-to-the-browser.html">Deploying to the browser</a></li></ul></details></nav>
 </aside>
 <main id="content">
 <p class="crumb"><a href="index.html">Documentation</a> · Concepts</p><h1>Interior lighting and HDR</h1><p class="lede">
@@ -148,9 +148,10 @@ scene.BloomRadius = 6f;</code></pre>
 </ul>
 
 <p>
-  The result is an ordinary display image, so Avalonia composes text and panels over it as usual, and
-  <a href="Ava3D.Diagnostics.FrameCapture.html">FrameCapture</a> records the same image. Do not tone-map a
-  capture a second time. HDR here does not mean an HDR monitor signal: the output is always standard range.
+  The result is an ordinary display image, so Avalonia composes text and panels over it as usual, and a
+  capture — <a href="how-a-frame-happens.html#capturing">CaptureAsync</a> — records the same image; only
+  <code>CaptureFormat.RgbaF16</code> asks for the linear frame from before it. Do not tone-map a capture a
+  second time. HDR here does not mean an HDR monitor signal: the output is always standard range.
 </p>
 
 <p>
@@ -182,14 +183,15 @@ scene.Environment = <span class="k">new</span> EnvironmentLight
 
 <p>
   <code>ReflectionResolution</code> sets how sharp mirror-like reflections can be, and
-  <code>ReflectionSamples</code> sets how clean rough ones are. Both cost preparation time, not frame time.
-  The image is filtered on the CPU the first time the scene needs it. At the defaults, that took about
-  90 ms on an Apple M3 Max, and at 256 with two room probes it took one and a half seconds. To keep that
-  pause out of the first frame, prepare it before showing the scene. A worker thread is fine, as long as
-  nothing changes the environment meanwhile:
+  <code>ReflectionSamples</code> sets how clean rough ones are. Both cost preparation time, not frame time:
+  the image is filtered on the CPU, on a worker thread, the first time the scene needs it — about 90 ms at
+  the defaults on an Apple M3 Max, and one and a half seconds at 256 with two room probes. The frame does
+  not wait for it: until the filter lands, the scene draws with the environment it had before, or with the
+  plain sky and ground colours if it had none, and then switches. To have the first frame lit by the image,
+  prepare it before showing the scene:
 </p>
 
-<pre><code><span class="k">await</span> Task.Run(() => scene.Environment.Prepare());   <span class="c">// returns the milliseconds it took</span></code></pre>
+<pre><code><span class="k">await</span> scene.Environment.PrepareAsync();   <span class="c">// or Prepare(), which waits on the calling thread</span></code></pre>
 
 <h2 id="probes">Room probes</h2>
 
@@ -222,8 +224,43 @@ scene.Invalidate();</code></pre>
 </ul>
 
 <p>
-  A probe is an image you supply, not a live capture. It does not update when something in the room moves,
-  and it is not global illumination.
+  A probe's image usually comes from outside — baked once, offline. It does not update when something in
+  the room moves, and it is not global illumination.
+</p>
+
+<h2 id="capturing">Capturing a room</h2>
+
+<pre><code><span class="k">var</span> renderer = SceneRenderer.Create(RendererPreference.Gpu); <span class="c">// falls back to software</span>
+<span class="k">var</span> image = <span class="k">await</span> cabin.CaptureAsync(renderer, scene, <span class="k">new</span> ProbeCaptureOptions
+{
+    FaceSize = 128,
+    Exclude = node =&gt; node == playerRig,   <span class="c">// don't photograph yourself</span>
+});
+cabin.Replace(image);
+<span class="k">await</span> scene.Environment.PrepareAsync();</code></pre>
+
+<p>
+  When there is nothing to bake from, or the room changes shape, <a
+  href="Ava3D.EnvironmentProbe.html">EnvironmentProbe.CaptureAsync</a> renders the room itself: six 90°
+  faces from <code>Position</code>, looking along each axis with the scene's own materials, lights and
+  exposure, folded into the equirectangular image the filter already consumes. It always renders in
+  linear radiance — turning <code>Scene.LinearHdr</code> on for this one render if the scene does not
+  already have it — so a capture is never clipped to display range the way the composited frame is.
+</p>
+
+<p>
+  <code>Exclude</code> leaves nodes out of the six faces: the probe's own fixture, a player's helmet, a
+  HUD. <code>IncludeProbes</code> is false by default, so the capture never sees this scene's own room
+  probes — a probe cannot photograph its own unfiltered self, and two probes captured in either order come
+  out the same. Ask for <code>true</code> only when a room's reflections should genuinely see a
+  neighbouring room's probe already in place.
+</p>
+
+<p>
+  A capture needs a renderer but not a window: <code>SceneRenderer.Create</code> always has somewhere to
+  run, falling back to the software renderer when no GPU device is available — the same one this page's
+  cost table below was measured on — so capturing on first show never depends on what the host can make a
+  GPU context from.
 </p>
 
 <h2 id="checking">Checking what you got</h2>
@@ -277,6 +314,29 @@ scene.Invalidate();</code></pre>
   image: 576 KiB at the default, or 1.7 MiB with two room probes.
 </p>
 
+<p>
+  A capture's own cost is separate from the atlas it feeds: rendering the six faces, then filtering them
+  into bands, on the software renderer — the floor every host has, GPU or not:
+</p>
+
+<table class="members">
+  <thead>
+    <tr><th>Face size</th><th>Six faces, uncomposited</th><th>Filter into bands</th><th>Image memory</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>64</td><td>about 19 ms</td><td>about 75 ms</td><td>384 KiB</td></tr>
+    <tr><td>128 (default)</td><td>about 25 ms</td><td>about 73 ms</td><td>1.5 MiB</td></tr>
+    <tr><td>256</td><td>about 60 ms</td><td>about 120 ms</td><td>6 MiB</td></tr>
+  </tbody>
+</table>
+
+<p>
+  Image memory is the equirectangular fold, <code>4 × FaceSize × 2 × FaceSize × 12</code> bytes — width by
+  height by three linear floats — before it is filtered into the smaller atlas above. A GPU backend
+  renders the six faces far faster than this; the filter, which runs the same way regardless of backend,
+  is the floor under any capture.
+</p>
+
 <div class="try">
   <h3>Run it</h3>
   <p>
@@ -292,10 +352,10 @@ AVA3D_SCENE=<span class="s">"PBR calibration"</span> AVA3D_PBR_VIEW=AmbientOcclu
 </div>
 
 </main>
-<aside class="article-side"><nav class="article-toc" aria-label="In this article"><p>In this article</p><ul><li><a href="#grounding">A second shadowed light</a></li><li><a href="#contact">Contact occlusion</a></li><li><a href="#hdr">Linear HDR</a></li><li><a href="#environments">HDR environments</a></li><li><a href="#probes">Room probes</a></li><li><a href="#checking">Checking what you got</a></li><li><a href="#cost">What it costs</a></li></ul></nav></aside>
+<aside class="article-side"><nav class="article-toc" aria-label="In this article"><p>In this article</p><ul><li><a href="#grounding">A second shadowed light</a></li><li><a href="#contact">Contact occlusion</a></li><li><a href="#hdr">Linear HDR</a></li><li><a href="#environments">HDR environments</a></li><li><a href="#probes">Room probes</a></li><li><a href="#capturing">Capturing a room</a></li><li><a href="#checking">Checking what you got</a></li><li><a href="#cost">What it costs</a></li></ul></nav></aside>
 </div>
 <footer>
-  <p>Ava3DControl 12.1.0-preview.13 · the reference is generated from the XML documentation comments in the source.</p>
+  <p>Ava3DControl 12.1.0-preview.14 · the reference is generated from the XML documentation comments in the source.</p>
   <p>
     <a href="../index.html">Home</a> ·
     <a href="https://github.com/pavel-zheltiakov/Ava3DControl">GitHub</a> ·

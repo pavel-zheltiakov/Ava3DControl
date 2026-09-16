@@ -124,6 +124,16 @@ public partial class MainView : UserControl
     /// </summary>
     private ScenePrebuilder? _prebuilder;
 
+#if !AVA3D_FROM_PACKAGE
+    /// <summary>
+    /// The device the prebuilder warms scenes through when one can be had without a window — see
+    /// <see cref="SceneRenderer"/>. Made once, on the first prebuild, and kept for the view's lifetime
+    /// rather than the prebuilder's, since remaking a GPU device on every visit would cost more than the
+    /// warming saves.
+    /// </summary>
+    private SceneRenderer? _offlineGpu;
+#endif
+
     /// <summary>
     /// The film recorder, when <c>AVA3D_FILM</c> asked for one, and null every other time the demo runs.
     ///
@@ -187,6 +197,20 @@ public partial class MainView : UserControl
     /// on someone watching a window.
     /// </summary>
     public static RenderInfo? LastInfo { get; private set; }
+
+    /// <summary>The view that is up, for a host head with news the control needs — see <see cref="ResetRenderer"/>.</summary>
+    public static MainView? Current { get; private set; }
+
+    /// <summary>
+    /// The page has restored a lost WebGL context. Everything the renderer held in the old one is gone,
+    /// and it cannot tell, since the restored context is the same object. Called from the browser head.
+    /// </summary>
+    public void ResetRenderer()
+    {
+#if !AVA3D_FROM_PACKAGE
+        _view.ResetRenderer();
+#endif
+    }
 
     /// <summary>
     /// The title of the scene actually on screen, for the probe's report.
@@ -304,6 +328,7 @@ public partial class MainView : UserControl
         AvaloniaXamlLoader.Load(this);
 
         _view = this.FindControl<Ava3DView>("View")!;
+        Current = this;
         _hud = this.FindControl<Ava3DOverlay>("Hud")!;
         _browser = this.FindControl<SceneBrowser>("Browser")!;
         _engineList = this.FindControl<ComboBox>("EngineList")!;
@@ -486,6 +511,7 @@ public partial class MainView : UserControl
         Want(StartingScene());
 
         _autoToggle.IsChecked = Environment.GetEnvironmentVariable("AVA3D_TOUR") == "1";
+        StartRoute();
 
         // There was no TopLevel to ask for frames from when the first scene was selected.
         //
@@ -503,6 +529,13 @@ public partial class MainView : UserControl
         {
             DetachWalkKeys();
             StopPrebuilding();
+
+            // This view is the whole application's content on every head here, so its detachment is the
+            // application's exit; the GPU device made for warming goes down with it.
+#if !AVA3D_FROM_PACKAGE
+            _offlineGpu?.Dispose();
+            _offlineGpu = null;
+#endif
         };
 
         // Once warm, say what happened. This is how the browser, Android and iOS heads get verified.
@@ -580,18 +613,70 @@ public partial class MainView : UserControl
                     "AVA3D_SCENE", wanted,
                     $"there are {_catalog.Count} scenes, numbered 0 to {_catalog.Count - 1}");
 
+        return IndexOf(wanted, "AVA3D_SCENE");
+    }
+
+    /// <summary>The scene whose title starts with <paramref name="wanted"/>, spaces ignored, or a thrown list of the titles.</summary>
+    private int IndexOf(string wanted, string variable)
+    {
         for (var i = 0; i < _catalog.Count; i++)
             if (Squashed(_catalog[i].Title).StartsWith(Squashed(wanted), StringComparison.OrdinalIgnoreCase))
                 return i;
 
         throw new ArgumentException(
-            $"AVA3D_SCENE=\"{wanted}\" matches no scene. The titles are: " +
+            $"{variable}=\"{wanted}\" matches no scene. The titles are: " +
             string.Join(", ", _catalog.Select(s => s.Title)),
-            "AVA3D_SCENE");
+            variable);
     }
 
     /// <summary>A title with its spaces taken out, so AVA3D_SCENE=ClockTower finds "Clock tower".</summary>
     private static string Squashed(string text) => text.Replace(" ", string.Empty);
+
+    /// <summary>A capture armed for the first frame of the scene the route is switching to. See <see cref="StartRoute"/>.</summary>
+    private string? _routeCapture;
+
+    /// <summary>
+    /// <c>AVA3D_ROUTE=Matcap,Textures</c> walks the named scenes in turn, <c>AVA3D_ROUTE_SECONDS</c> apart
+    /// (three by default), starting from wherever <c>AVA3D_SCENE</c> opened — a scripted switch and back,
+    /// for a probe run that measures what a second visit costs. With <c>AVA3D_CAPTURE</c> set, the first
+    /// frame drawn of each stop is written beside it, numbered, so a stand-in on that frame can be seen
+    /// rather than argued about. Set <c>AVA3D_CAPTURE_FRAME=0</c> with it, or the arms wait for frame 120.
+    /// </summary>
+    private void StartRoute()
+    {
+        var route = Environment.GetEnvironmentVariable("AVA3D_ROUTE");
+        if (string.IsNullOrWhiteSpace(route))
+            return;
+
+        var stops = route
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(name => IndexOf(name, "AVA3D_ROUTE"))
+            .ToArray();
+
+        var dwell = double.TryParse(Environment.GetEnvironmentVariable("AVA3D_ROUTE_SECONDS"), out var seconds) && seconds > 0
+            ? seconds
+            : 3;
+
+        var capture = Environment.GetEnvironmentVariable("AVA3D_CAPTURE");
+        var step = 0;
+        DispatcherTimer? timer = null;
+
+        timer = new DispatcherTimer(TimeSpan.FromSeconds(dwell), DispatcherPriority.Background, (_, _) =>
+        {
+            if (step >= stops.Length)
+            {
+                timer!.Stop();
+                return;
+            }
+
+            if (capture is { Length: > 0 })
+                _routeCapture = System.IO.Path.ChangeExtension(capture, null) + $"-{step}.png";
+
+            Want(stops[step++]);
+        });
+
+        timer.Start();
+    }
 
     /// <summary>
     /// One animation frame: advance the scene, hand it the camera, and show whatever it has to say.
@@ -683,6 +768,12 @@ public partial class MainView : UserControl
             else if (_current is StoryScene story && story.Length > 0f)
             {
                 film.Measure(story.Length);
+            }
+            else if (_current is { Animates: true } scene && scene.TourDuration > TimeSpan.Zero)
+            {
+                // A standalone scene the caller asked for by name, with the story off — see Recorder.Open. One
+                // tour of it is one run through whatever it does, and its clock is the one Update is handed.
+                film.Measure((float)scene.TourDuration.TotalSeconds);
             }
             else
             {
@@ -1020,7 +1111,17 @@ public partial class MainView : UserControl
             return;
 
         var constrained = OperatingSystem.IsBrowser() || OperatingSystem.IsAndroid() || OperatingSystem.IsIOS();
+
+#if !AVA3D_FROM_PACKAGE
+        // A GPU of its own for the thumbnails is worth having on a desktop with a window. It is not worth a
+        // device and a render thread per shell in the headless test host, where the thumbnails are never
+        // looked at and the extra load made a timing test read stale counters.
+        if (!constrained && Application.Current?.ApplicationLifetime is Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime)
+            _offlineGpu ??= SceneRenderer.Create();
+        _prebuilder = new ScenePrebuilder(DemoCatalog.Scenes, constrained ? 2 : DemoCatalog.Scenes.Count, _offlineGpu);
+#else
         _prebuilder = new ScenePrebuilder(DemoCatalog.Scenes, constrained ? 2 : DemoCatalog.Scenes.Count);
+#endif
         _prebuilder.Focus(Math.Max(_wanted, 0));
 
         // Raised on the prebuilder's thread. The scene is only put on screen if it is still the one wanted
@@ -1192,6 +1293,19 @@ public partial class MainView : UserControl
         _view.Scene = _currentScene;
         _view.IsPickingEnabled = _current.WantsPicking;
         _view.InvalidateCamera();
+
+        // The route's capture, keyed to the new scene's camera: the render thread runs ahead of the scene
+        // message on a real compositor, and an arm without the pose photographs the old scene's last frame
+        // instead of the new one's first. See StartRoute.
+        if (_routeCapture is { } routeCapture)
+        {
+            _routeCapture = null;
+            // The facade, because AVA3D_CAPTURE armed it in Program.cs and this is the same switch one
+            // stop further along the route.
+#pragma warning disable CS0618
+            Ava3D.Diagnostics.FrameCapture.Next(routeCapture, _view.Camera);
+#pragma warning restore CS0618
+        }
 
         // The only interaction left in the demo, so the line only appears where there is one.
         _probe.Pick(_current.WantsPicking ? "Click an object" : null);

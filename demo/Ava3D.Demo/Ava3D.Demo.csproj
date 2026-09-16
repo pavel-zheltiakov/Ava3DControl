@@ -18,6 +18,8 @@
       <PrivateAssets Condition="'$(Configuration)' != 'Debug'">All</PrivateAssets>
     </PackageReference>
     <PackageReference Include="CommunityToolkit.Mvvm" />
+    <!-- Scenes/GltfScene.cs authors a .glb in code. The library used to bring this in; it no longer does. -->
+    <PackageReference Include="SharpGLTF.Toolkit" />
   </ItemGroup>
 
   <!--

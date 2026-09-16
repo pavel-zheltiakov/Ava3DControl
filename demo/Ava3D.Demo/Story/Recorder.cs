@@ -1,5 +1,9 @@
 using Ava3D.Diagnostics;
 
+// The recorder drives the static FrameCapture facade, which is obsolete to new callers and still served
+// through Ava3DView.CaptureAsync: see Arm for why it has not moved to that call itself.
+#pragma warning disable CS0618
+
 namespace Ava3D.Demo.Story;
 
 /// <summary>
@@ -19,12 +23,12 @@ namespace Ava3D.Demo.Story;
 /// regular as the arithmetic, a dropped frame is impossible rather than invisible, and it goes as fast as
 /// the machine can draw instead of in real time.
 ///
-/// <b>What it does not capture is the overlay.</b> <see cref="FrameCapture"/> is the control's own surface —
-/// the 3D picture and nothing composited over it — so the caption band, the notes and the probe are not in
-/// these frames. That is a loss worth taking and mostly not a loss at all: what a reel should show is the
-/// picture, and the captions come back sharper burned in afterwards at whatever size the screen wants. So
-/// the words are written out beside the frames, in <see cref="CaptionFile"/>, taken from the same property
-/// the panel would have shown — see <c>MainView.Frame</c>, which hands them over as it goes.
+/// <b>What it does not capture is the overlay.</b> A capture is the control's own picture — the 3D and
+/// nothing composited over it — so the caption band, the notes and the probe are not in these frames.
+/// <c>Ava3DView.ComposeAsync</c> could put them there; it is not used on purpose. What a reel should show
+/// is the picture, and the captions come back sharper burned in afterwards at whatever size the screen
+/// wants. So the words are written out beside the frames, in <see cref="CaptionFile"/>, taken from the
+/// same property the panel would have shown — see <c>MainView.Frame</c>, which hands them over as it goes.
 ///
 /// The title card is in the frames, because it is geometry rather than an overlay. See <see cref="Curtain"/>,
 /// which says why, and which decided that years before anything wanted to record this.
@@ -94,9 +98,14 @@ internal sealed class Recorder
         // whatever it is handed — see StoryScene.Update — so a non-zero one would put every frame that far
         // past where this thinks it is. AVA3D_FILM_FROM is how a stretch is asked for; it is applied to the
         // clock this owns rather than to the scene's.
+        //
+        // Unless the caller turned the story off by name. AVA3D_STORY=0 with AVA3D_SCENE records that one scene
+        // for its own tour length, which is how a reel gets a scene the film does not pass through — the forest
+        // is one. Asking for it is explicit on purpose: a stale AVA3D_SCENE alone still records the film.
         var calibration = Environment.GetEnvironmentVariable("AVA3D_SCENE")?.Replace(" ", "")
             .Equals("PBRcalibration", StringComparison.OrdinalIgnoreCase) == true;
-        Environment.SetEnvironmentVariable("AVA3D_STORY", calibration ? "0" : "1");
+        var standalone = calibration || Environment.GetEnvironmentVariable("AVA3D_STORY") == "0";
+        Environment.SetEnvironmentVariable("AVA3D_STORY", standalone ? "0" : "1");
         Environment.SetEnvironmentVariable("AVA3D_STORY_AT", "0");
         if (calibration) Environment.SetEnvironmentVariable("AVA3D_PBR_MOTION", "1");
 
@@ -196,6 +205,19 @@ internal sealed class Recorder
     ///
     /// Called after the film has been moved to <see cref="Second"/> and before the frame is asked for, so
     /// what the renderer draws next is what this is about to be handed.
+    ///
+    /// <b>Still on the <see cref="FrameCapture"/> facade, on purpose.</b> <c>Ava3DView.CaptureAsync</c> was
+    /// tried in its place and measured against this on seconds three to five of the fog scene, and the
+    /// two do not record the same film. The facade's arm is a flag the render thread reads at the top of
+    /// whichever render comes next — which, the way this loop asks for a frame, is the render already
+    /// under way for the <i>previous</i> instant, with the scene and camera for this one still on their
+    /// way in a later commit; the recorded frame lags its label, which the caption pass has always
+    /// allowed for. A capture request travels with the scene and the camera and is served by the first
+    /// frame that has them, so it records the labelled instant — and on that exact frame the film is not
+    /// yet the pure function of its clock this recorder assumes: the hiker came out at a different point
+    /// of its walk on two runs of the same command, where the lagged frame is byte-identical every run.
+    /// Until the film's figures are a function of the second alone, the lag is what keeps the reel
+    /// reproducible, so the facade stays.
     /// </summary>
     public void Arm(string? caption, Camera? camera = null)
     {

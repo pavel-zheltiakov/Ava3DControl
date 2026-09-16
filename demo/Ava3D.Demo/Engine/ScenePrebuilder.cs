@@ -3,6 +3,9 @@ using System.Collections.Generic;
 using System.Runtime.ExceptionServices;
 using System.Threading;
 using Ava3D.Demo.Scenes;
+#if !AVA3D_FROM_PACKAGE
+using Avalonia;
+#endif
 
 namespace Ava3D.Demo.Engine;
 
@@ -40,6 +43,15 @@ public sealed class ScenePrebuilder : IDisposable
     private readonly object _gate = new();
     private readonly Thread _worker;
 
+#if !AVA3D_FROM_PACKAGE
+    /// <summary>
+    /// A GPU offline renderer, shared with whoever owns it, so warming fills the registry the live view
+    /// actually draws with when that view is on a GPU too — see <see cref="Warm"/>. Null for the CPU-only
+    /// warm-up this class has always done.
+    /// </summary>
+    private readonly SceneRenderer? _gpu;
+#endif
+
     private int _focus;
     private bool _stopping;
 
@@ -52,13 +64,25 @@ public sealed class ScenePrebuilder : IDisposable
     /// <param name="factories">The catalogue, in its own order. Indices here are indices there.</param>
     /// <param name="reach">How many scenes either side of the focus to keep ready. The whole catalogue when
     /// it is at least half its length.</param>
-    public ScenePrebuilder(IReadOnlyList<Func<DemoScene>> factories, int reach)
+    /// <param name="gpu">
+    /// A GPU offline renderer to warm with, kept and disposed by the caller. Null, or on the CPU itself,
+    /// warms the CPU registry as this class always has.
+    /// </param>
+    public ScenePrebuilder(
+        IReadOnlyList<Func<DemoScene>> factories, int reach
+#if !AVA3D_FROM_PACKAGE
+        , SceneRenderer? gpu = null
+#endif
+        )
     {
         _factories = factories;
         _scenes = new DemoScene?[factories.Count];
         _built = new Scene?[factories.Count];
         _failed = new ExceptionDispatchInfo?[factories.Count];
         _reach = Math.Max(1, reach);
+#if !AVA3D_FROM_PACKAGE
+        _gpu = gpu;
+#endif
 
         _worker = new Thread(Run)
         {
@@ -198,11 +222,22 @@ public sealed class ScenePrebuilder : IDisposable
     /// <see cref="OfflineRenderer"/> builds the same snapshot through the same code, so one pixel of it here
     /// fills those caches on this thread instead. It changes nothing about the scene, and a scene it cannot
     /// draw is still a scene the view can; a failure here is not a failure of the build.
+    ///
+    /// With a GPU renderer to warm through, the pixel is drawn there instead: the caches filled are then
+    /// the ones a GPU view shares — see <see cref="SceneRenderer"/> — rather than the CPU's, which a scene
+    /// shown on a GPU never touches.
     /// </summary>
-    private static void Warm(Scene built)
+    private void Warm(Scene built)
     {
         try
         {
+#if !AVA3D_FROM_PACKAGE
+            if (_gpu is { Kind: not RendererKind.Software } gpu)
+            {
+                using var frame = gpu.RenderAsync(built, new Camera(), new PixelSize(1, 1)).GetAwaiter().GetResult();
+                return;
+            }
+#endif
             OfflineRenderer.Render(built, new Camera(), 1, 1);
         }
         catch

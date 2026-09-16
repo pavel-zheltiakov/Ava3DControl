@@ -15,7 +15,7 @@
 <a class="skip-link" href="#content">Skip to content</a>
 <header class="bar"><nav class="nav" aria-label="Site">
   <a class="brand" href="../index.html" title="Home">Ava3D<span>Control</span></a>
-  <span class="tag">12.1.0-preview.13 · beta</span>
+  <span class="tag">12.1.0-preview.14 · beta</span>
   <div class="links">
     <a href="../index.html">Home</a>
     <a href="a-scene-from-nothing.html">3D Guide</a>
@@ -37,7 +37,7 @@
 <button class="sidebar-toggle" aria-controls="docs-navigation" aria-expanded="false" hidden>Browse documentation</button>
 <div class="shell">
 <aside class="side" id="docs-navigation">
-<nav class="toc" aria-label="3D Guide"><p class="toc-heading">3D Guide</p><details class="group"><summary>3D Guide</summary><ul><li><a href="a-scene-from-nothing.html">1 · A scene from nothing</a></li><li><a href="moving-things-about.html">2 · Moving things about</a></li><li><a href="the-camera.html">3 · The camera</a></li><li><a href="turning-things.html">4 · Turning things</a></li><li><a href="surfaces-and-light.html">5 · Surfaces and light</a></li><li><a href="past-triangles.html">6 · Past triangles</a></li><li><a href="making-it-move.html">7 · Making it move</a></li><li><a href="making-it-fast.html">8 · Making it fast</a></li><li><a href="glossary.html">Glossary</a></li></ul></details><details class="group" open><summary>Concepts</summary><ul><li><a href="how-a-frame-happens.html" class="current" aria-current="page">How a frame happens</a></li><li><a href="effects-that-are-not-in-the-scene.html">Effects that are not in the scene</a></li><li><a href="a-texture-that-is-a-program.html">A texture that is a program</a></li><li><a href="choosing-a-renderer.html">How the renderer is chosen</a></li><li><a href="gltf-mapping.html">From a .glb file to these types</a></li><li><a href="interior-lighting.html">Interior lighting and HDR</a></li></ul></details></nav>
+<nav class="toc" aria-label="3D Guide"><p class="toc-heading">3D Guide</p><details class="group"><summary>3D Guide</summary><ul><li><a href="a-scene-from-nothing.html">1 · A scene from nothing</a></li><li><a href="moving-things-about.html">2 · Moving things about</a></li><li><a href="the-camera.html">3 · The camera</a></li><li><a href="turning-things.html">4 · Turning things</a></li><li><a href="surfaces-and-light.html">5 · Surfaces and light</a></li><li><a href="past-triangles.html">6 · Past triangles</a></li><li><a href="making-it-move.html">7 · Making it move</a></li><li><a href="making-it-fast.html">8 · Making it fast</a></li><li><a href="glossary.html">Glossary</a></li></ul></details><details class="group" open><summary>Concepts</summary><ul><li><a href="how-a-frame-happens.html" class="current" aria-current="page">How a frame happens</a></li><li><a href="effects-that-are-not-in-the-scene.html">Effects that are not in the scene</a></li><li><a href="a-texture-that-is-a-program.html">A texture that is a program</a></li><li><a href="choosing-a-renderer.html">How the renderer is chosen</a></li><li><a href="gltf-mapping.html">From a .glb file to these types</a></li><li><a href="interior-lighting.html">Interior lighting and HDR</a></li><li><a href="deploying-to-the-browser.html">Deploying to the browser</a></li></ul></details></nav>
 </aside>
 <main id="content">
 <p class="crumb"><a href="index.html">Documentation</a> · Concepts</p><h1>How a frame happens</h1><p class="lede">
@@ -180,6 +180,148 @@
   inside and identical from outside.
 </p>
 
+<h2 id="first-frame">The first frame, a ready scene, and starting over</h2>
+
+<p>
+  Nothing is drawn until the compositor asks, and the moment it first does is the moment a placeholder can
+  come down: <a href="Ava3D.Ava3DView.html">Ava3DView</a> raises <code>FirstFrameRendered</code> on the UI
+  thread once per attachment, after the renderer's first frame, whatever that frame showed. Until then the
+  view is painted in <code>ClearColor</code> — the dark blue-grey it has always been unless you set it, and
+  the property to set to the colour of whatever the view sits on, so that the moment before the first frame
+  is not a visible rectangle.
+</p>
+
+<p>
+  A scene's first frame is not its finished one. Textures upload a couple per frame, so a scene appears and
+  then sharpens; <code>SceneReady</code> is raised once per assignment of <code>Scene</code>, on the first
+  frame that drew it with nothing left to upload. It is about the assignment, not the contents: a scene that
+  moves after it was announced is a ready scene that moves.
+</p>
+
+<p>
+  The renderer notices when its device goes — a Vulkan device lost, an OpenGL context that Avalonia or the
+  driver reports reset, a Metal command buffer that finished with a device error — and builds itself again
+  on the next frame, saying why in <a href="Ava3D.RenderInfo.html">RenderInfo</a>. What it cannot notice is
+  a loss only the host is told about, and that is the browser's: WebGL reports <code>webglcontextlost</code>
+  and <code>webglcontextrestored</code> to the page, and after the restore the same context is usable again
+  with everything in it gone. <code>ResetRenderer()</code> is the call for that handler, and for any other
+  moment a host knows more than the control does.
+</p>
+
+<h2 id="hidden">Hidden, detached, and what wakes an idle view</h2>
+
+<p>
+  A view that cannot be seen — collapsed, on a hidden tab, under <code>IsVisible="False"</code> anywhere
+  above it — stops its frame loop. Animators and texture programs pause with it, the renderer keeps the last
+  frame it drew, and the loop starts again the moment the view can be seen, advancing by one frame rather
+  than by the whole time it was hidden. A view detached from the visual tree loses its renderer and the
+  frame with it; attached again, it renders afresh and raises <code>FirstFrameRendered</code> once more.
+</p>
+
+<p>
+  Under <code>RenderTrigger.OnDemand</code>, three things wake a quiet view, and each ends as a message to
+  the renderer: an animator whose pose changed this frame, a <code>TextureProgram</code> that evaluated,
+  and a message sent directly — <code>InvalidateCamera</code>, <code>InvalidateScene</code>, assigning
+  <code>Scene</code>, or any property that changes how the scene is drawn. A clip that is playing wakes
+  the view every frame; a clip holding its last pose does not.
+</p>
+
+<p>
+  A repaint the compositor starts on its own — a control over the view changing, the window's chrome
+  redrawing — is not a wake. It is answered with the frame already rendered, at whatever
+  <code>MaxFrameRate</code> allows, and <code>RenderInfo.FramesReused</code> counts it. The retained frame
+  is dropped when the view is resized, detached or handed to another renderer, and the next repaint
+  renders; a hole is never the answer.
+</p>
+
+<h2 id="capturing">Capturing a frame</h2>
+
+<p>
+  A frame lives in the renderer's own target, on the render thread, and the way to get one is to ask for
+  it: <code>CaptureAsync</code> queues a <a href="Ava3D.CaptureRequest.html">CaptureRequest</a> for the
+  next frame the view renders and completes with a <a href="Ava3D.CapturedFrame.html">CapturedFrame</a> —
+  the pixels, straight alpha, rows top to bottom, in the format you asked for, plus the frame's number and
+  the camera it was drawn from. The defaults describe the screen: the view's size, its camera, and the
+  picture as shown.
+</p>
+
+<pre><code><span class="k">using var</span> frame = <span class="k">await</span> view.CaptureAsync(<span class="k">new</span> CaptureRequest());
+<span class="k">await</span> frame.SaveAsync(<span class="s">"frame.png"</span>);                          <span class="c">// encoded and written on the thread pool</span>
+
+<span class="k">using var</span> poster = <span class="k">await</span> view.CaptureAsync(<span class="k">new</span> CaptureRequest
+{
+    Scale = 2,                                               <span class="c">// four times the pixels, rendered, not enlarged</span>
+    Format = CaptureFormat.Png
+});</code></pre>
+
+<p>
+  <em>As shown</em> means after bloom and the vignette. Those are drawn over the frame on the way to the
+  screen, in a surface of the frame's own size, and a capture copies that surface — so what you get is what
+  you see, including on the software renderer, where the composite now runs too. Ask for
+  <code>Composited = false</code> for the renderer's frame before either. Under
+  <code>Scene.LinearHdr</code> the two are one picture, because that pipeline applies its bloom before
+  display encoding; there, and only there, <code>CaptureFormat.RgbaF16</code> gives you the linear frame
+  as half floats.
+</p>
+
+<p>
+  A request for another size, another scale or another camera is <em>its own frame</em>: the scene is
+  rendered once more for it, into the renderer's target, before the frame for the screen — so the view
+  never changes size or picture for a capture, and <code>RenderInfo.Size</code> stays what it was. Several
+  requests queued before one frame all come out of it, each with its own task; the queue holds
+  <code>CaptureQueueCapacity</code> of them, eight by default, and one more throws
+  <a href="Ava3D.CaptureQueueFullException.html">CaptureQueueFullException</a> from the call rather than
+  dropping anything. Leaving the tree, or your token, completes what is pending as cancelled.
+</p>
+
+<p>
+  The readback is where the platforms differ, and only there. Metal blits the surface into a shared buffer
+  and OpenGL reads it into a pixel buffer behind a fence; neither waits for the GPU, and the pixels are
+  collected on a later frame. Vulkan and the software renderer read synchronously through Skia. On all of
+  them the unpremultiplying, the row order and any PNG encoding happen on the thread pool, and the task
+  completes on the thread that asked — never inside a frame.
+</p>
+
+<p>
+  A capture is the view and nothing else. The Avalonia content over it — an
+  <a href="Ava3D.Ava3DOverlay.html">Ava3DOverlay</a>, a caption, a timecode — is not in the renderer's
+  target, and a <code>RenderTargetBitmap</code> of the tree cannot see the renderer's target either, because
+  that picture belongs to the compositor. <code>ComposeAsync(root)</code> joins the two: it captures the
+  frame, then renders <code>root</code> through a bitmap while the view draws that frame in place of its
+  live picture, so overlays and 3D come out together from one frame.
+</p>
+
+<pre><code><span class="k">using var</span> still = <span class="k">await</span> view.ComposeAsync(root: viewportWithOverlays);
+still.Save(<span class="s">"still.png"</span>);</code></pre>
+
+<p>
+  The static <code>FrameCapture</code> — a path, a frame number and a process-wide event — is served through
+  this path now and marked obsolete for one release. It captures the picture as shown, which it did not
+  use to, is taken by whichever view renders first after it is armed, and raises <code>Captured</code>
+  from the thread pool once the file is written. Arming it twice before the first frame lands still
+  replaces the first request silently; that was the reason for the queue.
+</p>
+
+<h2 id="offscreen">Rendering without a window</h2>
+
+<p>
+  <a href="Ava3D.SceneRenderer.html">SceneRenderer</a> draws the same pixels with no view and no window at
+  all. <code>Create</code> makes a device and a render thread of its own, and <code>RenderAsync</code> hands
+  back a <code>CapturedFrame</code> — a catalogue thumbnail, a picture for a test or a build server, or a
+  frame from a command line, anywhere there is nothing on screen to capture from. Which device it gets
+  depends on the platform: Metal's system default device on macOS and iOS, Vulkan through MoltenVK there or
+  the system loader on Windows and Linux, and the CPU renderer wherever neither can be made, which is always
+  the case in a browser. <code>Kind</code> says which one actually answered and <code>Description</code>
+  names the card — never an exception for want of a GPU. On Metal that device is the one every window on a
+  one-GPU Mac already draws with, and on the CPU it is the one software registry every view in the process
+  shares, so a texture this renderer uploads for a thumbnail is already resident for the view that shows the
+  model next, and the other way round. A Vulkan or OpenGL device made this way is its own, sharing nothing
+  with anything else. Ask for less than the platform's best
+  <a href="Ava3D.RendererPreference.html">RendererPreference</a> allows and you still get an answer: a
+  device that cannot be made falls through to the next, down to the CPU renderer, which draws with the same
+  limits <code>OfflineRenderer</code> has always had.
+</p>
+
 <h2 id="in-practice">What this means when you use it</h2>
 
 <ul>
@@ -192,10 +334,10 @@
 </ul>
 
 </main>
-<aside class="article-side"><nav class="article-toc" aria-label="In this article"><p>In this article</p><ul><li><a href="#the-shape">The shape of it</a></li><li><a href="#two-threads">Two threads, one snapshot</a></li><li><a href="#what-is-cached">What survives between frames</a></li><li><a href="#the-picture">Why it composites like a control and not a hole</a></li><li><a href="#in-practice">What this means when you use it</a></li></ul></nav></aside>
+<aside class="article-side"><nav class="article-toc" aria-label="In this article"><p>In this article</p><ul><li><a href="#the-shape">The shape of it</a></li><li><a href="#two-threads">Two threads, one snapshot</a></li><li><a href="#what-is-cached">What survives between frames</a></li><li><a href="#the-picture">Why it composites like a control and not a hole</a></li><li><a href="#first-frame">The first frame, a ready scene, and starting over</a></li><li><a href="#hidden">Hidden, detached, and what wakes an idle view</a></li><li><a href="#capturing">Capturing a frame</a></li><li><a href="#offscreen">Rendering without a window</a></li><li><a href="#in-practice">What this means when you use it</a></li></ul></nav></aside>
 </div>
 <footer>
-  <p>Ava3DControl 12.1.0-preview.13 · the reference is generated from the XML documentation comments in the source.</p>
+  <p>Ava3DControl 12.1.0-preview.14 · the reference is generated from the XML documentation comments in the source.</p>
   <p>
     <a href="../index.html">Home</a> ·
     <a href="https://github.com/pavel-zheltiakov/Ava3DControl">GitHub</a> ·

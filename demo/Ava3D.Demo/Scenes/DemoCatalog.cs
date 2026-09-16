@@ -57,6 +57,7 @@ public static class DemoCatalog
             () => new LightingScene(),
             () => new LightTypesScene(),
             () => new EnvironmentScene(),
+            () => new CapturedReflectionsScene(),
             () => new LampTreeScene(),
             () => new SpotlightScene(),
             () => new FogScene(),

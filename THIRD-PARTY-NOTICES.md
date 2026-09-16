@@ -13,9 +13,9 @@ application's user interface.
 | [Avalonia](https://github.com/AvaloniaUI/Avalonia) | 12.1.0 | MIT |
 | [Avalonia.Skia](https://github.com/AvaloniaUI/Avalonia) | 12.1.0 | MIT |
 | [SkiaSharp](https://github.com/mono/SkiaSharp) | 3.119.4 | MIT |
-| [SharpGLTF.Toolkit](https://github.com/vpenades/SharpGLTF) | 1.0.6 | MIT |
-| [SharpGLTF.Core](https://github.com/vpenades/SharpGLTF) | 1.0.6 | MIT |
-| [SharpGLTF.Runtime](https://github.com/vpenades/SharpGLTF) | 1.0.6 | MIT |
+
+The glTF reader is the library's own and brings in nothing; it parses JSON through `System.Text.Json`,
+which is part of .NET.
 
 SkiaSharp is a managed wrapper around [Skia](https://skia.org/), which is distributed by Google under the
 BSD 3-Clause licence. The Skia notice travels inside the SkiaSharp package.

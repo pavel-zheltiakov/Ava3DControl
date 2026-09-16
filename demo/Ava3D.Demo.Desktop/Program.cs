@@ -15,6 +15,9 @@ sealed class Program
     [STAThread]
     public static void Main(string[] args)
     {
+        // AVA3D_CAPTURE drives the static facade on purpose: it is a process-wide switch set before there
+        // is a window, let alone a view to ask, and the facade is served through Ava3DView.CaptureAsync now.
+#pragma warning disable CS0618
         FrameCapture.Path = Environment.GetEnvironmentVariable("AVA3D_CAPTURE");
         if (int.TryParse(Environment.GetEnvironmentVariable("AVA3D_CAPTURE_FRAME"), out var frame))
             FrameCapture.Frame = frame;
@@ -33,6 +36,7 @@ sealed class Program
         if (double.TryParse(Environment.GetEnvironmentVariable("AVA3D_CAPTURE_SCALE"), out var scale) && scale > 0)
             FrameCapture.Scale = scale;
 #endif
+#pragma warning restore CS0618
 
         // AVA3D_WALK=1 checks every scripted camera in the film against the same solids the free walk is
         // stopped by, prints what clips, and exits without opening a window.

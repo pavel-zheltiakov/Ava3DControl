@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deploying to the browser · Ava3DControl</title>
+<link rel="stylesheet" href="../header.css">
+<link rel="stylesheet" href="api.css">
+<script src="navigation.js" defer></script>
+<script src="assets/highlight/highlight.min.js" defer></script>
+<script src="assets/highlight/glsl.min.js" defer></script>
+<script src="highlighting.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#content">Skip to content</a>
+<header class="bar"><nav class="nav" aria-label="Site">
+  <a class="brand" href="../index.html" title="Home">Ava3D<span>Control</span></a>
+  <span class="tag">12.1.0-preview.14 · beta</span>
+  <div class="links">
+    <a href="../index.html">Home</a>
+    <a href="a-scene-from-nothing.html">3D Guide</a>
+    <a href="index.html">API Reference</a>
+    <a href="../releases.html">Releases</a>
+  </div>
+  <div class="links tools">
+    <details class="fb">
+      <summary>Feedback</summary>
+      <div class="fb-pop">
+        <a href="https://github.com/pavel-zheltiakov/Ava3DControl/issues"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.5-1.4-1.3-1.8-1.3-1.8-1.1-.7 0-.7 0-.7 1.2 0 1.9 1.2 1.9 1.2 1 1.8 2.8 1.3 3.5 1 0-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-6 0-1.2.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.4 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.1 0 4.7-2.8 5.7-5.5 6 .4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .3"/></svg><span><b>GitHub Issues</b><small>A bug, a missing thing, a question — in the open, where the answer helps the next person.</small></span></a>
+        <a href="https://t.me/avadevtools/199"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.9 4.6c.3-1.2-.9-2.2-2-1.7L2.7 9.7c-1.2.5-1.1 2.2.1 2.6l4.4 1.4 1.7 5.5c.3 1 1.6 1.3 2.3.5l2.4-2.5 4.5 3.3c.9.6 2.1.2 2.4-.9l3.4-14.9zM8.2 12.9l9.4-5.8c.4-.2.7.3.4.6l-7.7 7.2c-.3.3-.5.6-.5 1l-.3 2.3c0 .3-.5.4-.6.1l-1.1-3.7c-.2-.6.1-1.3.4-1.7z"/></svg><span><b>Telegram</b><small>The Ava3DControl topic in the AvaDevTools group, for anything shorter than an issue.</small></span></a>
+      </div>
+    </details>
+    <a class="nav-ico" href="https://github.com/pavel-zheltiakov/Ava3DControl" title="GitHub" aria-label="GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.5-1.4-1.3-1.8-1.3-1.8-1.1-.7 0-.7 0-.7 1.2 0 1.9 1.2 1.9 1.2 1 1.8 2.8 1.3 3.5 1 0-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-6 0-1.2.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.4 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.1 0 4.7-2.8 5.7-5.5 6 .4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .3"/></svg></a>
+    <a class="nav-ico" href="https://t.me/avadevtools/199" title="Telegram" aria-label="Telegram"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.9 4.6c.3-1.2-.9-2.2-2-1.7L2.7 9.7c-1.2.5-1.1 2.2.1 2.6l4.4 1.4 1.7 5.5c.3 1 1.6 1.3 2.3.5l2.4-2.5 4.5 3.3c.9.6 2.1.2 2.4-.9l3.4-14.9zM8.2 12.9l9.4-5.8c.4-.2.7.3.4.6l-7.7 7.2c-.3.3-.5.6-.5 1l-.3 2.3c0 .3-.5.4-.6.1l-1.1-3.7c-.2-.6.1-1.3.4-1.7z"/></svg></a>
+  </div>
+</nav></header>
+<button class="sidebar-toggle" aria-controls="docs-navigation" aria-expanded="false" hidden>Browse documentation</button>
+<div class="shell">
+<aside class="side" id="docs-navigation">
+<nav class="toc" aria-label="3D Guide"><p class="toc-heading">3D Guide</p><details class="group"><summary>3D Guide</summary><ul><li><a href="a-scene-from-nothing.html">1 · A scene from nothing</a></li><li><a href="moving-things-about.html">2 · Moving things about</a></li><li><a href="the-camera.html">3 · The camera</a></li><li><a href="turning-things.html">4 · Turning things</a></li><li><a href="surfaces-and-light.html">5 · Surfaces and light</a></li><li><a href="past-triangles.html">6 · Past triangles</a></li><li><a href="making-it-move.html">7 · Making it move</a></li><li><a href="making-it-fast.html">8 · Making it fast</a></li><li><a href="glossary.html">Glossary</a></li></ul></details><details class="group" open><summary>Concepts</summary><ul><li><a href="how-a-frame-happens.html">How a frame happens</a></li><li><a href="effects-that-are-not-in-the-scene.html">Effects that are not in the scene</a></li><li><a href="a-texture-that-is-a-program.html">A texture that is a program</a></li><li><a href="choosing-a-renderer.html">How the renderer is chosen</a></li><li><a href="gltf-mapping.html">From a .glb file to these types</a></li><li><a href="interior-lighting.html">Interior lighting and HDR</a></li><li><a href="deploying-to-the-browser.html" class="current" aria-current="page">Deploying to the browser</a></li></ul></details></nav>
+</aside>
+<main id="content">
+<p class="crumb"><a href="index.html">Documentation</a> · Concepts</p><h1>Deploying to the browser</h1><p class="lede">
+  A browser is the platform where the control has the least to work with and the most to prove: one
+  graphics API and no choice about it, no file system, a runtime that has to be trimmed before it is fast,
+  and a graphics context the page can lose. This is what changes there, effect by effect, and what to do
+  about each of them — measured on a published build rather than read off a specification.
+</p>
+
+<h2 id="what-you-get">What the browser gives you</h2>
+
+<p>
+  Avalonia's browser backend draws through WebGL 2, and the control leases that context the same way it
+  leases OpenGL anywhere else — see <a href="choosing-a-renderer.html">How the renderer is chosen</a>.
+  <a href="Ava3D.RenderInfo.html">RenderInfo.Renderer</a> reads <code>OpenGL</code> and
+  <code>RenderInfo.Context</code> reads <code>OpenGL ES 3.0</code>, because that is what WebGL 2 is: the
+  same <a class="term-link" href="glossary.html#g-shader">shader</a> the desktop GL backend compiles, on the same code, with the differences below. A browser
+  that offers no WebGL at all — or a page that asked Avalonia for its 2D canvas instead — gets the CPU
+  renderer, and the picture still arrives.
+</p>
+
+<p>
+  What you do not get is a choice. <code>Ava3DView.PreferredBackend</code> can move between the GPU and
+  the CPU renderer on the next frame, as everywhere; there is no Metal or Vulkan to ask for, and the
+  catalogue in <code>RenderInfo.AvailableBackends</code> says so with a reason rather than a blank row.
+</p>
+
+<h2 id="what-it-lacks">What WebGL 2 lacks, and how each effect degrades</h2>
+
+<p>
+  The honest list is <a href="Ava3D.RenderInfo.html">RenderInfo.Features</a>, which the renderer fills in
+  after its first frame with the same rows on every backend and a sentence for each. On a published build
+  in Chrome the OpenGL renderer ticks 33 of the 34, and the one it does not tick is the light count. The
+  rows a browser changes, and what each one means for a picture:
+</p>
+
+<table class="members">
+  <thead>
+    <tr><th>Row</th><th>In the browser</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Every light in the scene</td>
+      <td>
+        The shader's light loop has a length fixed when it compiles, sized from the driver's uniform
+        budget. WebGL 2 promises enough for about a hundred; the renderer stops at 64 on purpose, because
+        a uniform array is reserved whether a scene fills it or not. A scene with more loses the ones it
+        added last, and the row says how many this context was built for.
+      </td>
+    </tr>
+    <tr>
+      <td>GPU timings</td>
+      <td>
+        <code>RenderInfo.GpuMilliseconds</code> is null. Emscripten routes GL ES query objects through a
+        WebGL 1 extension a WebGL 2 context does not have, so the renderer never asks — asking would end
+        the process. Measure <code>RenderMilliseconds</code> and the frame time instead; both still work.
+        (<code>GL1006</code> in <a href="Ava3D.Rendering.Gl.PlatformSupport.html">PlatformSupport</a>.)
+      </td>
+    </tr>
+    <tr>
+      <td>The device's name</td>
+      <td>
+        <code>RenderInfo.Device</code> is null. The GPU model is a fingerprint, and browsers refuse the
+        extension that would name it. Nothing degrades but the diagnostics panel. (<code>GL1009</code>.)
+      </td>
+    </tr>
+    <tr>
+      <td><a class="term-link" href="glossary.html#g-picking">Picking</a> and readback</td>
+      <td>
+        A blocking fence wait takes a 64-bit timeout, which trips WebAssembly's call-type check, so
+        readback polls or stalls rather than pipelining. Click-to-pick still answers; it may take a frame
+        longer. (<code>GL1008</code>.)
+      </td>
+    </tr>
+    <tr>
+      <td><a class="term-link" href="glossary.html#g-block-compression">Block-compressed</a> textures</td>
+      <td>
+        Whatever the browser advertises — <code>WEBGL_compressed_texture_s3tc</code> on most desktops,
+        ETC2 or ASTC on phones — is taken as it is, and the row lists the formats. BC1, BC3, BC4 and BC5
+        are decoded to RGBA8 where the context lacks them, at the size the card could have avoided;
+        BC7, ETC2 and ASTC have no decoder and are reported rather than drawn.
+      </td>
+    </tr>
+    <tr>
+      <td>Anisotropic filtering, depth bias, soft particles, <a class="term-link" href="glossary.html#g-instancing">instancing</a>, edge anti-aliasing, shadows</td>
+      <td>
+        All present on WebGL 2, and all measured rather than assumed: anisotropy at the driver's ceiling,
+        depth bias through <code>glPolygonOffset</code>, the depth copy a soft sprite reads, instanced
+        draws, multisampled renderbuffers, and the depth pass. Two of these were refused in the browser
+        for three releases and turned out to be a build fault rather than the browser's — a build that
+        was assembled rather than <em>published</em> lacks the trampolines the entry points need. See
+        <a href="#trimmed">Publishing trimmed</a>, which is where that fault lives now.
+      </td>
+    </tr>
+    <tr>
+      <td>The maps</td>
+      <td>
+        A fragment shader on WebGL 2 has sixteen sampler units and this renderer needs eleven, so every
+        map has a home. A context offering only the eight WebGL 1 guarantees shares units between maps
+        and says which two cannot be used on one material — the row for each map carries the answer.
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<p>
+  <code>RenderInfo.PlatformLimitations</code> is the unsupported rows in one line, for a status bar or a
+  log. The minimal sample below prints it after its first frame, which is how the 33 of 34 above was read.
+</p>
+
+<h2 id="fallback">The software fallback</h2>
+
+<p>
+  Where there is no WebGL — a locked-down kiosk, a browser with hardware acceleration switched off, an
+  automated run with no GPU — the control draws through Skia on the CPU, and
+  <code>RenderInfo.Renderer</code> says so. The picture is the base-colour map lit once per <a class="term-link" href="glossary.html#g-vertex">vertex</a>: no
+  per-pixel lighting, no <a class="term-link" href="glossary.html#g-normal">normal</a>, <a class="term-link" href="glossary.html#g-pbr">metallic-roughness</a>, emissive or occlusion maps, no bloom on the default
+  pipeline, and the frame is filled at up to four megapixels before it is drawn smaller and stretched. The
+  rows in <code>Features</code> say each of these individually, with what to do instead.
+</p>
+
+<p>
+  Two things make that renderer fit for a browser rather than merely present. Ahead-of-time compilation:
+  the vertex work is C#, and interpreted C# costs ten times what compiled C# does — 4 fps against 44 on the
+  demo's board scene, measured. And threads: <code>Ava3DView.SoftwareThreading</code> shares the vertex
+  pass and the fill across every core the tab has, which is one core unless the application was published
+  for threads <em>and</em> the page is cross-origin isolated. Both are arranged in the project file, and
+  both are explained below.
+</p>
+
+<h2 id="assets">Assets arrive over HTTP</h2>
+
+<p>
+  A browser application has no working directory. A model is a URL, and everything a <code>.gltf</code>
+  names beside itself — its buffer, its images — is another URL relative to it.
+  <a href="Ava3D.GltfAsset.html">GltfAsset.LoadAsync</a> takes the address and, for <code>http</code> and
+  <code>https</code>, fetches through a <a href="Ava3D.GltfHttpResolver.html">GltfHttpResolver</a> without
+  being told to; hand it one when the client needs configuring, and the model's own address as the base so
+  its resources resolve beside it:
+</p>
+
+<pre><code><span class="k">var</span> model = <span class="k">new</span> Uri(page, <span class="s">"models/spinner.gltf"</span>);   <span class="c">// page is the tab's own address</span>
+
+<span class="k">using var</span> http = <span class="k">new</span> HttpClient();
+<span class="k">var</span> asset = <span class="k">await</span> GltfAsset.LoadAsync(model, <span class="k">new</span> GltfLoadOptions
+{
+    Resolver = <span class="k">new</span> GltfHttpResolver(http, model)
+});
+
+<span class="k">var</span> scene = <span class="k">new</span> Scene();
+<span class="k">var</span> instance = asset.Instantiate().AddTo(scene);   <span class="c">// registers its Animator with the scene</span>
+instance.Animator.Play(<span class="s">"Spin"</span>).Loop = <span class="k">true</span>;
+view.Scene = scene;</code></pre>
+
+<p>
+  The page's own address is the one thing the application cannot discover for itself; the sample's
+  <code>main.js</code> passes <code>location.href</code> as the argument to <code>runMain</code>. A model
+  shipped inside the application is an <code>AvaloniaResource</code> and an <code>avares://</code> address
+  instead, read through the resource resolver — the same call, a different scheme. Either way the
+  textures decode and upload over the frames that follow, and <code>Ava3DView.SceneReady</code> says when
+  the first frame with nothing left to upload has been drawn, which is the moment to take a placeholder
+  away.
+</p>
+
+<h2 id="threads">Threads, and the two headers</h2>
+
+<p>
+  <code>WasmEnableThreads</code> in the project file gives the tab more than one core: the runtime is
+  linked for threads, SkiaSharp switches to its multi-threaded native library, Avalonia's browser backend
+  moves its dispatcher to a worker with a real <code>OffscreenCanvas</code>, and
+  <code>Environment.ProcessorCount</code> stops saying 1 — which opens the CPU renderer's
+  <code>SoftwareThreading</code> gate by itself. The demo measured the tax at under four per cent on one
+  core and the refund at three to five times on all of them.
+</p>
+
+<p>
+  A threaded runtime needs <code>SharedArrayBuffer</code>, and a browser only hands that to a page that is
+  <em>cross-origin isolated</em>: its own response carried
+  <code>Cross-Origin-Opener-Policy: same-origin</code> and
+  <code>Cross-Origin-Embedder-Policy: require-corp</code>. A server you control sends them — the
+  repository's <code>serve.py</code> does. A static host that cannot set a header, such as GitHub Pages,
+  gets them from a service worker that sits in front of the page and adds the two headers to every
+  response it hands back, at the cost of one reload the first time; the demo's <code>coi.js</code> is that
+  worker, and its comments are the whole of what it does. A page that is not isolated and was published
+  for threads cannot start at all, so the demo's loader checks <code>crossOriginIsolated</code> before it
+  fetches the runtime and says what went wrong instead of downloading twenty megabytes to find out.
+</p>
+
+<p>
+  The minimal sample is single-threaded on purpose. It exists to measure what the trimmer keeps, and a
+  second runtime flavour would be a second question.
+</p>
+
+<h2 id="context-loss">Losing the context</h2>
+
+<p>
+  A tab left in the background, a GPU process that crashed, a laptop switching graphics cards: the browser
+  drops the WebGL context, every texture and buffer in it is gone, and the only party told is the page — as
+  <code>webglcontextlost</code> and <code>webglcontextrestored</code> on the canvas. Neither reaches the code
+  drawing into the context, and after a restore the same context object is usable again with everything in
+  it gone, so nothing in the control can tell. The page has to say so, through
+  <a href="Ava3D.Ava3DView.html">Ava3DView.ResetRenderer</a>, which drops the renderer and builds it again
+  on the next frame with every GPU resource made afresh.
+</p>
+
+<pre><code><span class="c">// app.js — listened on every canvas under Avalonia's mount point, once the application is up</span>
+canvas.addEventListener(<span class="s">'webglcontextlost'</span>, event =&gt; event.preventDefault());   <span class="c">// or no restore ever comes</span>
+canvas.addEventListener(<span class="s">'webglcontextrestored'</span>, () =&gt; restored());               <span class="c">// the [JSExport] below</span></code></pre>
+
+<pre><code><span class="c">// Program.cs</span>
+[JSExport]
+<span class="k">internal static void</span> ContextRestored() =&gt;
+    Dispatcher.UIThread.Post(() =&gt; MainView.Current?.View.ResetRenderer());</code></pre>
+
+<p>
+  <code>preventDefault</code> on the loss is what makes the restore possible at all; a browser does not
+  restore a lost context by default. On every other platform the control notices its own losses — a Vulkan
+  device lost, an OpenGL context the driver reports reset, a Metal command buffer that finished with a
+  device error — and rebuilds without being asked; the browser is the one place the host is the only one
+  told.
+</p>
+
+<p>
+  <b>What that buys today, measured.</b> The minimal sample forces a loss through
+  <code>WEBGL_lose_context</code> and restores it two seconds later. The control's renderer comes back:
+  the same <code>OpenGL ES 3.0</code>, the same size, the model's draw and its texture, no error, frames
+  flowing. But Avalonia 12.1's browser backend has no handler for the two events and does not rebuild its
+  own Skia context, so what it composites after the restore is nothing — the overlay label, which is pure
+  Avalonia, is gone whether the renderer was reset or not (<code>?reset=0</code> in the sample shows the
+  difference). <code>ResetRenderer</code> is the control's half of a recovery whose other half does not
+  exist yet. Until it does, a page that gets its context back should call <code>ResetRenderer</code> and
+  then <code>location.reload()</code>: the reload is cached and costs a second, and it is the only thing
+  that brings the rest of the interface back. The probe reports the picture after the restore as
+  "composition lost" for exactly this reason, and does not fail on it.
+</p>
+
+<h2 id="trimmed">Publishing trimmed</h2>
+
+<p>
+  The browser SDK trims by default — <code>PublishTrimmed</code> and <code>TrimMode=full</code> — and it
+  has to, because trimming is what makes <code>RunAOTCompilation</code> possible and AOT is the ten times
+  above. The package declares <code>IsTrimmable</code> and <code>IsAotCompatible</code>, builds with the
+  trim analyser on and no warning suppressed, and parses <a class="term-link" href="glossary.html#g-gltf">glTF</a> through a source-generated serializer so no
+  reflection walks a type graph at run time. A consumer's publish carries no <code>IL2xxx</code> warning
+  from this library.
+</p>
+
+<p>
+  One setting is not a default and is not optional: <code>WasmBuildNative</code>. The renderer binds GL
+  entry points beyond Avalonia's own set as function pointers, and calling one in WebAssembly needs a
+  trampoline generated for that exact signature. The native relink generates them by scanning the
+  application; without it the first such call aborts the runtime at <code>aot-runtime-wasm.c:188</code>
+  with an <code>ExitStatus</code> carrying no message, and the page is black while every diagnostic the
+  application prints says nothing is wrong. It costs about a minute and needs the <code>wasm-tools</code>
+  workload.
+</p>
+
+<pre><code>&lt;PropertyGroup&gt;
+  &lt;TargetFramework&gt;net10.0-browser&lt;/TargetFramework&gt;
+  &lt;PublishTrimmed&gt;true&lt;/PublishTrimmed&gt;
+  &lt;TrimMode&gt;full&lt;/TrimMode&gt;
+  &lt;WasmBuildNative&gt;true&lt;/WasmBuildNative&gt;          <span class="c">&lt;!-- the trampolines; not optional --&gt;</span>
+  &lt;RunAOTCompilation&gt;true&lt;/RunAOTCompilation&gt;      <span class="c">&lt;!-- ten times, on the CPU renderer --&gt;</span>
+  &lt;WasmEnableThreads&gt;true&lt;/WasmEnableThreads&gt;      <span class="c">&lt;!-- with the two headers above --&gt;</span>
+&lt;/PropertyGroup&gt;</code></pre>
+
+<h3 id="roots">What a consumer still needs to root</h3>
+
+<p>
+  Nothing. The package carries an <code>ILLink.Descriptors.xml</code> that the trimmer reads by name, and
+  it holds the whole contract: this renderer's own twenty-one GL delegates, and the trampoline signatures
+  for every GL entry point Avalonia binds. A consumer's project file needs no
+  <code>TrimmerRootAssembly</code> and no <code>NoWarn</code>; the minimal sample has neither, and it is
+  the measurement.
+</p>
+
+<p>
+  The second half of that contract is worth understanding, because it is the kind of thing that comes
+  back. Avalonia's <code>[GetProcAddress]</code> generator emits, beside each entry point's function
+  pointer, a nested delegate named <code>__wasmDummy&lt;Name&gt;</code> marked
+  <code>[UnmanagedFunctionPointer]</code> — a hook for exactly the scan above, so that the signature gets
+  a trampoline. Nothing references those delegates, so a full trim removes all of them, and the three
+  the renderer needed — <code>glClearColor</code>, <code>glClearDepth</code>, <code>glTexImage2D</code>,
+  the only three of Avalonia's signatures not already covered by some other delegate in the application —
+  went with them. The descriptor keeps every one of <code>GlInterface</code>'s dummies rather than those
+  three, at ten kilobytes before compression, so the next entry point taken from Avalonia cannot fail the
+  same silent way. Rooting <code>GlInterface</code> itself would not have done it: a type entry keeps
+  members, not nested types.
+</p>
+
+<table class="members">
+  <thead>
+    <tr><th>Descriptor</th><th>Minimal sample, published trimmed</th><th>Draws</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Four assemblies preserved whole (previews up to 13)</td>
+      <td>22.2 MB in 165 files; 6.2 MB brotli</td>
+      <td>yes</td>
+    </tr>
+    <tr>
+      <td>Nothing but this renderer's own delegates</td>
+      <td>19.4 MB in 150 files; 5.3 MB brotli</td>
+      <td>no — aborts on the first frame</td>
+    </tr>
+    <tr>
+      <td>The delegates and Avalonia's <code>__wasmDummy</code> types (now)</td>
+      <td>19.5 MB in 150 files; 5.4 MB brotli</td>
+      <td>yes — 63 trampolines against 60</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2 id="checking">Checking it</h2>
+
+<p>
+  The failure this page is about is silent, so the check is a browser drawing a frame, not a build log.
+  <code>samples/Ava3D.Browser.Minimal</code> is the smallest application that uses the control the way
+  yours will — one view, the model above with its buffer and image beside it, one overlay label, the
+  context handlers — published trimmed with nothing rooted and nothing suppressed. It prints a line for
+  each thing that happened: on screen, which renderer and what it lacks, the model loaded and drawn,
+  the context restored and the renderer back. <code>tools/browser-probe.py</code> publishes it, serves it,
+  drives a real Chrome over the DevTools protocol, waits for each line, forces the loss, photographs the
+  page and decodes the photograph: the cube's orange and the label's white have to be there, because a
+  page that trimmed away the GL path prints nothing and draws nothing, and only the second of those is
+  proof. It runs on every push, on a runner whose Chrome has no GPU and renders WebGL in software.
+</p>
+
+<div class="try">
+  <h3>Run it</h3>
+  <p>The sample, published and probed; then the same folder served for a real browser:</p>
+  <pre><code>python3 tools/browser-probe.py --publish
+python3 serve.py artifacts/browser-minimal/wwwroot 8131     <span class="c"># then open http://127.0.0.1:8131/</span></code></pre>
+  <p>
+    In the devtools console, <code>ava3dLoseContext()</code> takes the context away and gives it back two
+    seconds later; the lines the application prints are the ones the probe waits for.
+  </p>
+</div>
+
+</main>
+<aside class="article-side"><nav class="article-toc" aria-label="In this article"><p>In this article</p><ul><li><a href="#what-you-get">What the browser gives you</a></li><li><a href="#what-it-lacks">What WebGL 2 lacks, and how each effect degrades</a></li><li><a href="#fallback">The software fallback</a></li><li><a href="#assets">Assets arrive over HTTP</a></li><li><a href="#threads">Threads, and the two headers</a></li><li><a href="#context-loss">Losing the context</a></li><li><a href="#trimmed">Publishing trimmed</a></li><li><a href="#checking">Checking it</a></li></ul></nav></aside>
+</div>
+<footer>
+  <p>Ava3DControl 12.1.0-preview.14 · the reference is generated from the XML documentation comments in the source.</p>
+  <p>
+    <a href="../index.html">Home</a> ·
+    <a href="https://github.com/pavel-zheltiakov/Ava3DControl">GitHub</a> ·
+    <a href="https://github.com/pavel-zheltiakov/Ava3DControl/issues">Issues</a> ·
+    <a href="https://t.me/avadevtools/199">Telegram</a>
+  </p>
+</footer>
+</body>
+</html>

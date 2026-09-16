@@ -15,7 +15,7 @@
 <a class="skip-link" href="#content">Skip to content</a>
 <header class="bar"><nav class="nav" aria-label="Site">
   <a class="brand" href="../index.html" title="Home">Ava3D<span>Control</span></a>
-  <span class="tag">12.1.0-preview.13 · beta</span>
+  <span class="tag">12.1.0-preview.14 · beta</span>
   <div class="links">
     <a href="../index.html">Home</a>
     <a href="a-scene-from-nothing.html">3D Guide</a>
@@ -37,7 +37,7 @@
 <button class="sidebar-toggle" aria-controls="docs-navigation" aria-expanded="false" hidden>Browse documentation</button>
 <div class="shell">
 <aside class="side" id="docs-navigation">
-<nav class="toc" aria-label="3D Guide"><p class="toc-heading">3D Guide</p><details class="group"><summary>3D Guide</summary><ul><li><a href="a-scene-from-nothing.html">1 · A scene from nothing</a></li><li><a href="moving-things-about.html">2 · Moving things about</a></li><li><a href="the-camera.html">3 · The camera</a></li><li><a href="turning-things.html">4 · Turning things</a></li><li><a href="surfaces-and-light.html">5 · Surfaces and light</a></li><li><a href="past-triangles.html">6 · Past triangles</a></li><li><a href="making-it-move.html">7 · Making it move</a></li><li><a href="making-it-fast.html">8 · Making it fast</a></li><li><a href="glossary.html">Glossary</a></li></ul></details><details class="group" open><summary>Concepts</summary><ul><li><a href="how-a-frame-happens.html">How a frame happens</a></li><li><a href="effects-that-are-not-in-the-scene.html">Effects that are not in the scene</a></li><li><a href="a-texture-that-is-a-program.html" class="current" aria-current="page">A texture that is a program</a></li><li><a href="choosing-a-renderer.html">How the renderer is chosen</a></li><li><a href="gltf-mapping.html">From a .glb file to these types</a></li><li><a href="interior-lighting.html">Interior lighting and HDR</a></li></ul></details></nav>
+<nav class="toc" aria-label="3D Guide"><p class="toc-heading">3D Guide</p><details class="group"><summary>3D Guide</summary><ul><li><a href="a-scene-from-nothing.html">1 · A scene from nothing</a></li><li><a href="moving-things-about.html">2 · Moving things about</a></li><li><a href="the-camera.html">3 · The camera</a></li><li><a href="turning-things.html">4 · Turning things</a></li><li><a href="surfaces-and-light.html">5 · Surfaces and light</a></li><li><a href="past-triangles.html">6 · Past triangles</a></li><li><a href="making-it-move.html">7 · Making it move</a></li><li><a href="making-it-fast.html">8 · Making it fast</a></li><li><a href="glossary.html">Glossary</a></li></ul></details><details class="group" open><summary>Concepts</summary><ul><li><a href="how-a-frame-happens.html">How a frame happens</a></li><li><a href="effects-that-are-not-in-the-scene.html">Effects that are not in the scene</a></li><li><a href="a-texture-that-is-a-program.html" class="current" aria-current="page">A texture that is a program</a></li><li><a href="choosing-a-renderer.html">How the renderer is chosen</a></li><li><a href="gltf-mapping.html">From a .glb file to these types</a></li><li><a href="interior-lighting.html">Interior lighting and HDR</a></li><li><a href="deploying-to-the-browser.html">Deploying to the browser</a></li></ul></details></nav>
 </aside>
 <main id="content">
 <p class="crumb"><a href="index.html">Documentation</a> · Concepts</p><h1>A texture that is a program</h1><p class="lede">
@@ -95,7 +95,8 @@ console.Material.EmissiveProgram = screen;</code></pre>
 <p>
   The source is compiled once, when you construct it, and a program that will not compile never reaches a
   driver: <a href="Ava3D.TextureProgram.html">Error</a> holds the message, the texture stays transparent, and
-  nothing is evaluated. Check it while you are writing one.
+  nothing is evaluated. Check it while you are writing one. The same field speaks if an evaluation ever
+  fails while running: the last picture stays, the program stops, and nothing reaches your frame.
 </p>
 
 <h2 id="where">Where it fits, and what the renderers see</h2>
@@ -218,8 +219,8 @@ console.Material.EmissiveProgram = screen;</code></pre>
     </tr>
     <tr>
       <td><code>Set(name, …)</code></td>
-      <td>Your own constants — <code>float</code>, <code>float2</code>, <code>float3</code>,
-          <code>float4</code>. This is how one piece of source becomes twenty different screens.</td>
+      <td>Your own constants, in the shapes listed below. This is how one piece of source becomes twenty
+          different screens.</td>
     </tr>
     <tr>
       <td><code>SetTexture(name, texture)</code></td>
@@ -235,6 +236,77 @@ console.Material.EmissiveProgram = screen;</code></pre>
   surface's <a class="term-link" href="glossary.html#g-normal">normal</a>, the direction you are looking from, the lights, or the scene behind the surface. Water
   that ripples its own colour is one of these; water that bends what is behind it is not. Nothing a program
   does reaches the lighting — it produces a map, and the material does what it has always done with that map.
+</p>
+
+<h2 id="constants">The constants</h2>
+
+<p>
+  One overload per shape SkSL can declare. Each is written into the program's uniform block at the call,
+  and that write is the check.
+</p>
+
+<table class="members">
+  <tbody>
+    <tr>
+      <td><code>Set(name, float)</code></td>
+      <td><code>uniform float</code>. Write <code>2f</code>: a bare <code>2</code> is an <code>int</code>.</td>
+    </tr>
+    <tr>
+      <td><code>Set(name, int)</code></td>
+      <td><code>uniform int</code>.</td>
+    </tr>
+    <tr>
+      <td><code>Set(name, bool)</code></td>
+      <td><code>uniform int</code>, as one or zero — SkSL has no <code>bool</code> uniform.</td>
+    </tr>
+    <tr>
+      <td><code>Set(name, Vector2)</code></td>
+      <td><code>uniform float2</code>.</td>
+    </tr>
+    <tr>
+      <td><code>Set(name, Vector3)</code></td>
+      <td><code>uniform float3</code>.</td>
+    </tr>
+    <tr>
+      <td><code>Set(name, Vector4)</code></td>
+      <td><code>uniform float4</code>.</td>
+    </tr>
+    <tr>
+      <td><code>Set(name, Matrix3x2)</code></td>
+      <td><code>uniform float3x3</code>, laid out so that <code>m * float3(p, 1)</code> in the program is
+          <code>Vector2.Transform(p, m)</code> in C#.</td>
+    </tr>
+    <tr>
+      <td><code>Set(name, Matrix4x4)</code></td>
+      <td><code>uniform float4x4</code>, so that <code>m * float4(p, 1)</code> is <code>Vector4.Transform(p, m)</code>.</td>
+    </tr>
+    <tr>
+      <td><code>Set(name, float[])</code></td>
+      <td><code>uniform float name[N]</code>. Exactly N values; the array is copied.</td>
+    </tr>
+    <tr>
+      <td><code>Set(name, Vector4[])</code></td>
+      <td><code>uniform float4 name[N]</code>. Exactly N vectors.</td>
+    </tr>
+    <tr>
+      <td><code>Set(name, SKColorF)</code></td>
+      <td><code>uniform float4</code> — or a <code>float3</code>, which takes the colour without its alpha.</td>
+    </tr>
+    <tr>
+      <td><code>Unset(name)</code></td>
+      <td>Back to zero until it is set again.</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>
+  <strong>The shape is checked at the call.</strong> A <code>Vector4</code> set on a <code>uniform float</code>
+  throws an <code>ArgumentException</code> that names both sides — <em>uniform 'clock' is declared float;
+  Set(string, Vector4) was called</em> — on your thread, at the line that is wrong, and never from inside a
+  frame. A name the program does not have is not an error: it is noted once in
+  <a href="Ava3D.TextureProgram.html">Diagnostics</a> and ignored, because one piece of source serves many
+  screens, and a constant a program has stopped reading is a drift to report rather than a frame to lose.
+  And set every constant you declare: a slot never written holds whatever memory it was given, not zero.
 </p>
 
 <h2 id="cost">The two dials, which are the whole cost</h2>
@@ -357,10 +429,10 @@ screen.UpdatesPerSecond = 8;                <span class="c">// rate — 30 by de
 </div>
 
 </main>
-<aside class="article-side"><nav class="article-toc" aria-label="In this article"><p>In this article</p><ul><li><a href="#first">The first one</a></li><li><a href="#where">Where it fits, and what the renderers see</a></li><li><a href="#inputs">What a program is given</a></li><li><a href="#cost">The two dials, which are the whole cost</a></li><li><a href="#noise">Randomness that survives the crossing</a></li><li><a href="#changing">Changing one, and putting it away</a></li><li><a href="#recipes">Four things this turns out to be</a></li></ul></nav></aside>
+<aside class="article-side"><nav class="article-toc" aria-label="In this article"><p>In this article</p><ul><li><a href="#first">The first one</a></li><li><a href="#where">Where it fits, and what the renderers see</a></li><li><a href="#inputs">What a program is given</a></li><li><a href="#constants">The constants</a></li><li><a href="#cost">The two dials, which are the whole cost</a></li><li><a href="#noise">Randomness that survives the crossing</a></li><li><a href="#changing">Changing one, and putting it away</a></li><li><a href="#recipes">Four things this turns out to be</a></li></ul></nav></aside>
 </div>
 <footer>
-  <p>Ava3DControl 12.1.0-preview.13 · the reference is generated from the XML documentation comments in the source.</p>
+  <p>Ava3DControl 12.1.0-preview.14 · the reference is generated from the XML documentation comments in the source.</p>
   <p>
     <a href="../index.html">Home</a> ·
     <a href="https://github.com/pavel-zheltiakov/Ava3DControl">GitHub</a> ·

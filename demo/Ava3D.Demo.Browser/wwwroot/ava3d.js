@@ -49,6 +49,40 @@ export function focusApp() {
     }
 }
 
+// Tells the application when the browser takes its WebGL context away and gives it back.
+//
+// A tab left in the background, a GPU process that crashed, a laptop switching graphics cards: the browser
+// drops the context, every texture and buffer in it is gone, and the only party told is the page — as two
+// events on the canvas. Neither reaches the code drawing into the context, which is why the application's
+// renderer cannot notice on its own and has to be told; see Ava3DView.ResetRenderer.
+//
+// preventDefault on the loss is what makes the restore possible at all: a browser does not restore a lost
+// context by default, and a page that has not said it wants one back never gets one.
+//
+// The canvas is found the way the report shot finds it. Avalonia mounts under #out and keeps more than one
+// canvas around, and the one it draws into is not reliably first in the document — so every canvas under
+// the mount point is listened to, and the events name the one it happened to. Called once the application
+// is up, which is the first moment the canvases exist.
+export function watchContext(restored) {
+    const host = document.getElementById("out");
+    if (!host)
+        return 0;
+
+    const canvases = host.querySelectorAll("canvas");
+    for (const canvas of canvases) {
+        canvas.addEventListener("webglcontextlost", event => {
+            event.preventDefault();
+            console.warn("[Ava3D.Demo] WebGL context lost; waiting for the browser to restore it");
+        });
+        canvas.addEventListener("webglcontextrestored", () => {
+            console.warn("[Ava3D.Demo] WebGL context restored; resetting the renderer");
+            restored();
+        });
+    }
+
+    return canvases.length;
+}
+
 // Which browser this is, for the diagnostics panel. From inside the sandbox .NET can only report
 // "Browser", and a frame rate from a tab means little without knowing whose tab.
 //

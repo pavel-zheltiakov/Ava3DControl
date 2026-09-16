@@ -28,6 +28,11 @@ internal sealed partial class Program
         // would run never. See focusApp for why a browser needs telling at all.
         FocusApp();
 
+        // And the context events, for the same reason: the canvases exist now and did not before. See
+        // watchContext in ava3d.js for what the page does with them.
+        if (WatchContext(ContextRestored) == 0)
+            Console.WriteLine("[Ava3D.Demo] no canvas to watch for a lost WebGL context");
+
         ReportWhenSettled();
 
         // And then never return.
@@ -243,6 +248,19 @@ internal sealed partial class Program
 
     [JSImport("focusApp", Module)]
     private static partial bool FocusApp();
+
+    [JSImport("watchContext", Module)]
+    private static partial int WatchContext([JSMarshalAs<JSType.Function>] Action restored);
+
+    /// <summary>
+    /// The page's word that the browser has given the WebGL context back. Everything the renderer held in
+    /// the old one is gone and the context object is the same, so nothing in the control can tell — see
+    /// <see cref="Ava3DView.ResetRenderer"/>. Exported as well as handed over, so that the path can be
+    /// tried from the devtools console without losing a context.
+    /// </summary>
+    [JSExport]
+    internal static void ContextRestored() =>
+        Dispatcher.UIThread.Post(() => Ava3D.Demo.Views.MainView.Current?.ResetRenderer());
 
     [JSImport("locationSearch", Module)]
     private static partial string LocationSearch();

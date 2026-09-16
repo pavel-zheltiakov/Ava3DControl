@@ -15,7 +15,7 @@
 <a class="skip-link" href="#content">Skip to content</a>
 <header class="bar"><nav class="nav" aria-label="Site">
   <a class="brand" href="../index.html" title="Home">Ava3D<span>Control</span></a>
-  <span class="tag">12.1.0-preview.13 · beta</span>
+  <span class="tag">12.1.0-preview.14 · beta</span>
   <div class="links">
     <a href="../index.html">Home</a>
     <a href="a-scene-from-nothing.html">3D Guide</a>
@@ -37,13 +37,14 @@
 <button class="sidebar-toggle" aria-controls="docs-navigation" aria-expanded="false" hidden>Browse documentation</button>
 <div class="shell">
 <aside class="side" id="docs-navigation">
-<nav class="toc" aria-label="3D Guide"><p class="toc-heading">3D Guide</p><details class="group"><summary>3D Guide</summary><ul><li><a href="a-scene-from-nothing.html">1 · A scene from nothing</a></li><li><a href="moving-things-about.html">2 · Moving things about</a></li><li><a href="the-camera.html">3 · The camera</a></li><li><a href="turning-things.html">4 · Turning things</a></li><li><a href="surfaces-and-light.html">5 · Surfaces and light</a></li><li><a href="past-triangles.html">6 · Past triangles</a></li><li><a href="making-it-move.html">7 · Making it move</a></li><li><a href="making-it-fast.html">8 · Making it fast</a></li><li><a href="glossary.html">Glossary</a></li></ul></details><details class="group" open><summary>Concepts</summary><ul><li><a href="how-a-frame-happens.html">How a frame happens</a></li><li><a href="effects-that-are-not-in-the-scene.html">Effects that are not in the scene</a></li><li><a href="a-texture-that-is-a-program.html">A texture that is a program</a></li><li><a href="choosing-a-renderer.html">How the renderer is chosen</a></li><li><a href="gltf-mapping.html" class="current" aria-current="page">From a .glb file to these types</a></li><li><a href="interior-lighting.html">Interior lighting and HDR</a></li></ul></details></nav>
+<nav class="toc" aria-label="3D Guide"><p class="toc-heading">3D Guide</p><details class="group"><summary>3D Guide</summary><ul><li><a href="a-scene-from-nothing.html">1 · A scene from nothing</a></li><li><a href="moving-things-about.html">2 · Moving things about</a></li><li><a href="the-camera.html">3 · The camera</a></li><li><a href="turning-things.html">4 · Turning things</a></li><li><a href="surfaces-and-light.html">5 · Surfaces and light</a></li><li><a href="past-triangles.html">6 · Past triangles</a></li><li><a href="making-it-move.html">7 · Making it move</a></li><li><a href="making-it-fast.html">8 · Making it fast</a></li><li><a href="glossary.html">Glossary</a></li></ul></details><details class="group" open><summary>Concepts</summary><ul><li><a href="how-a-frame-happens.html">How a frame happens</a></li><li><a href="effects-that-are-not-in-the-scene.html">Effects that are not in the scene</a></li><li><a href="a-texture-that-is-a-program.html">A texture that is a program</a></li><li><a href="choosing-a-renderer.html">How the renderer is chosen</a></li><li><a href="gltf-mapping.html" class="current" aria-current="page">From a .glb file to these types</a></li><li><a href="interior-lighting.html">Interior lighting and HDR</a></li><li><a href="deploying-to-the-browser.html">Deploying to the browser</a></li></ul></details></nav>
 </aside>
 <main id="content">
 <p class="crumb"><a href="index.html">Documentation</a> · Concepts</p><h1>From a .glb file to these types</h1><p class="lede">
   <code>GltfLoader.Load(bytes)</code> is one line, and what comes back is an ordinary
   <a href="Ava3D.Scene.html">Scene</a> you could have built by hand. This is which part of the file became
-  which type — worth reading once, because it tells you what survives the trip and what does not.
+  which type — worth reading once, because it tells you what survives the trip and what does not. The
+  reader is the library's own, and <a href="#support">the table at the end</a> is its contract.
 </p>
 
 <h2 id="the-projection">The projection</h2>
@@ -55,8 +56,8 @@
     A glTF scene becomes a Scene; each node becomes a Node with its transform composed; each mesh primitive
     becomes a MeshNode and one draw call; the POSITION, NORMAL, TEXCOORD_0, TEXCOORD_1 and TANGENT accessors
     become a Mesh, with tangents derived when the file omits them; a material becomes a Material; and a texture
-    with its image and sampler becomes a Texture and a TextureWrap. Cameras, lights, sparse accessors and
-    multi-file .gltf are not carried over.
+    with its image and sampler becomes a Texture and a TextureWrap. Cameras, lights and the material
+    extensions beyond metallic-roughness are not carried over.
   </desc>
 
   <defs>
@@ -119,7 +120,7 @@
 
   <path class="d-rule" d="M30 502 H690"/>
   <text class="d-title" x="30" y="530">Not carried over</text>
-  <text class="d-sub" x="30" y="550">cameras · lights · sparse accessors · multi-file .gltf</text>
+  <text class="d-sub" x="30" y="550">cameras · lights · unlit, clearcoat and the other material extensions · Draco and meshopt</text>
 </svg>
 </div>
 
@@ -215,7 +216,7 @@ material.BaseColorMapping = new TextureMapping
     Rotation = MathF.PI / 8,
     Offset = new Vector2(0.1f, 0)
 };</code></pre>
-<p>If you load glTF with your own SharpGLTF code rather than <code>GltfLoader</code>, none of this
+<p>If you load glTF with your own importer — SharpGLTF, say — rather than <code>GltfLoader</code>, none of this
 happens until your importer does it: copy both coordinate arrays onto the mesh, and build each channel's
 mapping with a helper like this one. A normal map needs tangents for the UV set it reads, so generate
 missing ones with <code>mesh.WithGeneratedTangents(material.NormalMapping.TextureCoordinate)</code>, or,
@@ -254,20 +255,95 @@ with projected coordinates — keep <code>UvSource.Mesh</code> for imported mode
   else's instructions. The GL backend unbinds the sampler on every unit each frame for exactly this reason.
 </p>
 
-<h2 id="glb-only">Binary .glb only</h2>
+<h2 id="gltf-files">Multi-file .gltf, and where its files come from</h2>
 
 <p>
-  A multi-file <code>.gltf</code> references its buffers and images by URI, which means resolving relative
-  paths against whatever the file came from — a directory, an archive, a web server, a stream. In a browser
-  that is an asynchronous fetch per resource, from a loader whose only input was a byte array. Packing to
-  <code>.glb</code> first removes the entire question, and every exporter can do it.
+  A <code>.glb</code> is one file and loads from its bytes alone. A multi-file <code>.gltf</code> references
+  its buffers and images by URI, relative to wherever the file itself came from — a directory, an archive,
+  a web server — and the reader cannot know which. So it asks an
+  <a href="Ava3D.IGltfResourceResolver.html">IGltfResourceResolver</a> for each one, and three are built in:
+  <a href="Ava3D.GltfFileResolver.html">a directory on disk</a>,
+  <a href="Ava3D.GltfAvaloniaResolver.html">the application's <code>avares://</code> resources</a> and
+  <a href="Ava3D.GltfHttpResolver.html">HTTP</a>, which is how a browser build gets a model at all. Loading
+  by <code>Uri</code> picks the right one from the scheme; loading from bytes takes one in
+  <a href="Ava3D.GltfLoadOptions.html">GltfLoadOptions</a>. <code>data:</code> URIs need none.
+</p>
+
+<pre><code class="language-csharp">var asset = await GltfAsset.LoadAsync(new Uri("https://example.org/models/helmet.gltf"));
+var fromBytes = GltfAsset.Load(bytes, new GltfLoadOptions { Resolver = new GltfFileResolver(directory) });</code></pre>
+
+<p>
+  A file that cannot be resolved does not fail the load: the buffer or image is recorded as a
+  <a href="Ava3D.GltfDiagnostic.html">GltfDiagnostic</a>, everything that needed it is dropped with a
+  diagnostic of its own, and the rest of the model comes through. That tolerance is the default because a
+  model with one missing texture is worth having; <code>GltfLoadOptions.Validate</code> turns the list into
+  a <a href="Ava3D.GltfException.html">GltfException</a> for a pipeline that would rather stop.
+</p>
+
+<h2 id="support">What is read, and what is not</h2>
+
+<p>
+  The reader is the library's own, over <code>System.Text.Json</code>'s source generator — which is what
+  makes a trimmed or ahead-of-time compiled application carry no reflection for it. This is its contract.
+  Anything in the second column that a file uses is named in <code>GltfAsset.Diagnostics</code> rather than
+  silently left out.
+</p>
+
+<table class="members">
+  <thead>
+    <tr><th>Read</th><th>Not read</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>.glb</code> containers and <code>.gltf</code> JSON, with <code>data:</code> URIs and external files through a resolver</td>
+      <td>glTF 1.0</td>
+    </tr>
+    <tr>
+      <td>The default scene, or the first; nodes with a <a class="term-link" href="glossary.html#g-matrix">matrix</a> or translation, rotation and scale; names; <code>extras</code> on the file, nodes, meshes and materials</td>
+      <td>Other scenes; cameras; <code>KHR_lights_punctual</code>; node <code>weights</code> as an initial pose</td>
+    </tr>
+    <tr>
+      <td><code>TRIANGLES</code> primitives: <code>POSITION</code>, <code>NORMAL</code>, <code>TANGENT</code>, <code>TEXCOORD_0</code> and <code>_1</code>, <code>COLOR_0</code> in every encoding, <code>JOINTS_0</code>/<code>WEIGHTS_0</code> and <code>_1</code>; <a class="term-link" href="glossary.html#g-indices">indices</a> of any width or none; the authored <code>min</code>/<code>max</code></td>
+      <td>Points, lines, strips and fans; <code>TEXCOORD_2</code> and up; <code>KHR_draco_mesh_compression</code>; <code>EXT_meshopt_compression</code></td>
+    </tr>
+    <tr>
+      <td>Every accessor layout: all six component types, normalised integers, interleaved strides, sparse patches (<code>KHR_mesh_quantization</code> follows)</td>
+      <td></td>
+    </tr>
+    <tr>
+      <td>Morph targets' <code>POSITION</code> and <code>NORMAL</code>, named by the <code>targetNames</code> exporters write into a mesh's <code>extras</code></td>
+      <td>Morph target <code>TANGENT</code></td>
+    </tr>
+    <tr>
+      <td><a class="term-link" href="glossary.html#g-pbr">Metallic-roughness</a> with all five maps and their factors, <code>KHR_texture_transform</code> including its <code>texCoord</code> override, <code>KHR_materials_emissive_strength</code>, <code>alphaMode</code>, <code>alphaCutoff</code>, <code>doubleSided</code>; the diffuse half of <code>KHR_materials_pbrSpecularGlossiness</code> as base colour</td>
+      <td><code>KHR_materials_unlit</code>, clearcoat, transmission, volume, ior, sheen, specular, iridescence, anisotropy, variants; the specular half of specular-glossiness</td>
+    </tr>
+    <tr>
+      <td>PNG and JPEG images, in the file or by URI; samplers' wrap modes; KTX2 through <code>KHR_texture_basisu</code> or as a plain image, in the formats <a href="Ava3D.Ktx2Loader.html">Ktx2Loader</a> takes</td>
+      <td>WebP; Basis Universal payloads, which need a transcoder — the PNG or JPEG a file keeps beside one is used instead; sampler filters</td>
+    </tr>
+    <tr>
+      <td>Skins with any number of joints, inverse bind matrices or identity, the skeleton root</td>
+      <td></td>
+    </tr>
+    <tr>
+      <td>Animations of translation, rotation, scale and morph weights; <code>STEP</code>, <code>LINEAR</code> and <code>CUBICSPLINE</code></td>
+      <td>Channels aimed at a node outside the scene</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>
+  One file read once is a <a href="Ava3D.GltfAsset.html">GltfAsset</a>; every copy on screen is an
+  instance of it, with its own nodes, animator and morph state over the asset's meshes and textures. The
+  <a href="making-it-move.html#instances">animation chapter</a> shows two.
 </p>
 
 </main>
-<aside class="article-side"><nav class="article-toc" aria-label="In this article"><p>In this article</p><ul><li><a href="#the-projection">The projection</a></li><li><a href="#one-primitive">Why one primitive becomes one node</a></li><li><a href="#tangents">Tangents, and why the loader generates them</a></li><li><a href="#materials">What the five channels become</a></li><li><a href="#per-texture-uvs">Per-texture coordinates and transforms</a></li><li><a href="#uvs">One thing that will bite you: UVs outside 0..1</a></li><li><a href="#glb-only">Binary .glb only</a></li></ul></nav></aside>
+<aside class="article-side"><nav class="article-toc" aria-label="In this article"><p>In this article</p><ul><li><a href="#the-projection">The projection</a></li><li><a href="#one-primitive">Why one primitive becomes one node</a></li><li><a href="#tangents">Tangents, and why the loader generates them</a></li><li><a href="#materials">What the five channels become</a></li><li><a href="#per-texture-uvs">Per-texture coordinates and transforms</a></li><li><a href="#uvs">One thing that will bite you: UVs outside 0..1</a></li><li><a href="#gltf-files">Multi-file .gltf, and where its files come from</a></li><li><a href="#support">What is read, and what is not</a></li></ul></nav></aside>
 </div>
 <footer>
-  <p>Ava3DControl 12.1.0-preview.13 · the reference is generated from the XML documentation comments in the source.</p>
+  <p>Ava3DControl 12.1.0-preview.14 · the reference is generated from the XML documentation comments in the source.</p>
   <p>
     <a href="../index.html">Home</a> ·
     <a href="https://github.com/pavel-zheltiakov/Ava3DControl">GitHub</a> ·

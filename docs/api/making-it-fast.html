@@ -15,7 +15,7 @@
 <a class="skip-link" href="#content">Skip to content</a>
 <header class="bar"><nav class="nav" aria-label="Site">
   <a class="brand" href="../index.html" title="Home">Ava3D<span>Control</span></a>
-  <span class="tag">12.1.0-preview.13 · beta</span>
+  <span class="tag">12.1.0-preview.14 · beta</span>
   <div class="links">
     <a href="../index.html">Home</a>
     <a href="a-scene-from-nothing.html">3D Guide</a>
@@ -37,7 +37,7 @@
 <button class="sidebar-toggle" aria-controls="docs-navigation" aria-expanded="false" hidden>Browse documentation</button>
 <div class="shell">
 <aside class="side" id="docs-navigation">
-<nav class="toc" aria-label="3D Guide"><p class="toc-heading">3D Guide</p><details class="group" open><summary>3D Guide</summary><ul><li><a href="a-scene-from-nothing.html">1 · A scene from nothing</a></li><li><a href="moving-things-about.html">2 · Moving things about</a></li><li><a href="the-camera.html">3 · The camera</a></li><li><a href="turning-things.html">4 · Turning things</a></li><li><a href="surfaces-and-light.html">5 · Surfaces and light</a></li><li><a href="past-triangles.html">6 · Past triangles</a></li><li><a href="making-it-move.html">7 · Making it move</a></li><li><a href="making-it-fast.html" class="current" aria-current="page">8 · Making it fast</a></li><li><a href="glossary.html">Glossary</a></li></ul></details><details class="group"><summary>Concepts</summary><ul><li><a href="how-a-frame-happens.html">How a frame happens</a></li><li><a href="effects-that-are-not-in-the-scene.html">Effects that are not in the scene</a></li><li><a href="a-texture-that-is-a-program.html">A texture that is a program</a></li><li><a href="choosing-a-renderer.html">How the renderer is chosen</a></li><li><a href="gltf-mapping.html">From a .glb file to these types</a></li><li><a href="interior-lighting.html">Interior lighting and HDR</a></li></ul></details></nav>
+<nav class="toc" aria-label="3D Guide"><p class="toc-heading">3D Guide</p><details class="group" open><summary>3D Guide</summary><ul><li><a href="a-scene-from-nothing.html">1 · A scene from nothing</a></li><li><a href="moving-things-about.html">2 · Moving things about</a></li><li><a href="the-camera.html">3 · The camera</a></li><li><a href="turning-things.html">4 · Turning things</a></li><li><a href="surfaces-and-light.html">5 · Surfaces and light</a></li><li><a href="past-triangles.html">6 · Past triangles</a></li><li><a href="making-it-move.html">7 · Making it move</a></li><li><a href="making-it-fast.html" class="current" aria-current="page">8 · Making it fast</a></li><li><a href="glossary.html">Glossary</a></li></ul></details><details class="group"><summary>Concepts</summary><ul><li><a href="how-a-frame-happens.html">How a frame happens</a></li><li><a href="effects-that-are-not-in-the-scene.html">Effects that are not in the scene</a></li><li><a href="a-texture-that-is-a-program.html">A texture that is a program</a></li><li><a href="choosing-a-renderer.html">How the renderer is chosen</a></li><li><a href="gltf-mapping.html">From a .glb file to these types</a></li><li><a href="interior-lighting.html">Interior lighting and HDR</a></li><li><a href="deploying-to-the-browser.html">Deploying to the browser</a></li></ul></details></nav>
 </aside>
 <main id="content">
 <p class="crumb"><a href="index.html">Documentation</a> · 3D Guide</p><h1>8 · Making it fast</h1><p class="lede">
@@ -189,14 +189,29 @@ scene.Children.Add(<span class="k">new</span> MeshNode(whole, sharedMaterial)); 
   vertices, and replaces the group with one node per material. Tiling is baked too — <code>UvScale</code> and
   <code>UvOffset</code> are the two properties deliberately <em>not</em> in the grouping key, because
   fourteen floor plates that differ only in where their panelling starts are fourteen draws that did not
-  need to be.
+  need to be. The one exception is a material that turns its texture: <code>UvRotation</code> happens after
+  the scale and before the offset, so the offset stays in the material and in the key, and such a material
+  folds only with materials that turn and slide the same way.
 </p>
 
 <p>
-  What it will not touch is as much of the design as what it will. A node keeps its own draw call if it has a
-  <strong>name</strong>, if it has children, if it is hidden, if it carries instances, or if you passed it as
-  <code>pinned</code>:
+  What it will not touch is as much of the design as what it will. In one list, what a fold takes and what
+  it leaves alone:
 </p>
+
+<ul>
+  <li><strong>It takes</strong> an unnamed, visible <code>MeshNode</code> with no children. Its own placement,
+      the placement of an unnamed group it stands in, and its material's tiling are baked into the vertices;
+      its tag and its shadow and order flags travel with it. A surface alone in its material stays the very
+      node it was.</li>
+  <li><strong>It leaves alone</strong> anything <strong>named</strong>; anything with children; anything
+      <strong>hidden</strong>; anything carrying <strong>instances</strong>; anything <strong>skinned</strong> or
+      <strong>morphed</strong>, because a merged mesh has no bones and no targets; anything with
+      <code>LevelsOfDetail</code> or a <code>MaxDrawDistance</code>, because those are decided per node;
+      anything with a texture transform of its own — a per-map mapping, a map reading the second UV set, or
+      the node's own <code>UvScale</code>, <code>UvOffset</code> or <code>UvRotation</code>; and anything you
+      passed as <code>pinned</code>:</li>
+</ul>
 
 <pre><code>Batching.Fold(room, pinned: [door, lamp]);</code></pre>
 
@@ -269,6 +284,59 @@ culling on  · 2592×1302 ·  39 draws ·  7,162 triangles · 0.20 ms/render</co
     what they say, so those are the two kinds that get dropped.
   </p>
 </div>
+
+<p>
+  <strong>Instanced copies are culled one at a time.</strong> A node with a hundred trees is one box around the
+  whole forest, and that box is always in view — but each copy is also tested on its own, and only the copies
+  in front of the camera are drawn. You do not do anything for this. The picture is the same pixel for pixel;
+  what changes is how much of the forest reaches the card.
+</p>
+
+<h2 id="distance">Far away</h2>
+
+<p>
+  Culling drops what is outside the view. It keeps everything inside it, however small: a fern forty metres
+  away is a few pixels on screen and three thousand triangles on the card. Two settings on a
+  <a href="Ava3D.MeshNode.html">MeshNode</a> fix that.
+</p>
+
+<pre><code><span class="k">var</span> ferns = <span class="k">new</span> MeshNode(fern, frond) { Instances = placed, MaxDrawDistance = 30f };
+
+ferns.LevelsOfDetail.Add(<span class="k">new</span> LevelOfDetail(8f, lightFern));   <span class="c">// 240 triangles from 8 m</span></code></pre>
+
+<ul>
+  <li><code>MaxDrawDistance</code> stops drawing the node past that many metres. Right for grass and ground
+    cover, and for anything past <code>Scene.FogEnd</code>, where a surface is exactly the fog colour.</li>
+  <li><code>LevelsOfDetail</code> swaps in lighter meshes, each from its own distance. A level can also carry
+    its own material.</li>
+</ul>
+
+<p>
+  Both are measured per copy, from the camera to the centre of that copy. Near ferns are the detailed mesh and
+  far ferns the light one, in the same frame, from the same node.
+</p>
+
+<p>
+  The demo's forest at its busiest second, on an M3 Max at 1080p, with and without them:
+</p>
+
+<pre><code class="language-plaintext">without   1,311,944 triangles · 12.8–15.6 ms a frame
+with        279,024 triangles ·  9.4–11.8 ms a frame      (4K: 21.7–22.5 → 15.7–18.3 ms)</code></pre>
+
+<div class="tip">
+  <p>
+    <strong>Shadows are cast by the node's own mesh, from every copy, at every distance.</strong> A light's
+    <a class="term-link" href="glossary.html#g-shadow-map">shadow map</a> does not know where the camera is, and a shadow that changed shape as you walked past a
+    threshold would be far more visible than the triangles it saved. How far shadows reach is set by
+    <code>Light.ShadowCasterBounds</code>, not by draw distance.
+  </p>
+</div>
+
+<p>
+  Pick distances by looking, not by formula: put the camera at the distance, and if you cannot tell the two
+  meshes apart, that is the distance. Levels are for static geometry — a skinned or morphed node draws its
+  levels without the pose.
+</p>
 
 <h2 id="textures">Textures</h2>
 
@@ -527,12 +595,15 @@ View.MaxFrameRate  = 30;                       <span class="c">// and never more
 </p>
 
 <p>
-  <strong>What it caps is how often this control asks to be redrawn</strong>, which is not quite the same as
-  how often it is redrawn: a compositor also draws a visual when the window around it changes, and nothing
-  here can decline that. Measured on the demo, whose diagnostics panel refreshes four times a second — a cap
-  of 1 rendered 5.3 times a second, a cap of 12 rendered 15.4, and a cap of 30 rendered 32.6. The same three
-  or four extra frames each time, not a proportion. The saving is real and large, and anything else in the
-  window that repaints on its own is a floor under it.
+  <strong>It caps rendering, not repainting.</strong> A compositor also draws a visual when the window around
+  it changes — a panel over the viewport, a host's own overlay — and nothing here can decline that. What the
+  control declines is to render for it: a repaint that arrives before the next frame is due is answered with
+  the frame already rendered, a blit, and only a due one draws the scene. The same goes for a repaint over an
+  <code>OnDemand</code> view where nothing changed. So something else in the window repainting on its own is
+  no longer a floor under the cap. Measured on the demo, whose diagnostics panel refreshes four times a second:
+  a cap of 30 used to render 31.8 frames a second and a cap of 12 rendered 13.7; now they render 29.9 and
+  12.0, and the panel's repaints show up as <code>FramesReused</code> instead — about two a second, the ones
+  that landed between due frames.
 </p>
 
 <h3>How much is left running</h3>
@@ -540,9 +611,11 @@ View.MaxFrameRate  = 30;                       <span class="c">// and never more
 <p>
   <a href="Ava3D.RenderInfo.html">RenderInfo</a> reports the pacing as well as the cost:
   <code>MaxFrameRate</code> says what is actually in force (zero while the user is orbiting),
-  <code>RepaintWaitMilliseconds</code> and <code>LongestRepaintWaitMilliseconds</code> say how long the
-  compositor took to answer a request for a frame, <code>LateFrames</code> counts the answers that took over
-  a tenth of a second, and <code>PacingSummary</code> is the one line of it a diagnostics panel wants.
+  <code>FramesRendered</code> and <code>FramesReused</code> split the repaints into the ones that drew the
+  scene and the ones that showed the last frame again, <code>RepaintWaitMilliseconds</code> and
+  <code>LongestRepaintWaitMilliseconds</code> say how long the compositor took to answer a request for a
+  frame, <code>LateFrames</code> counts the answers that took over a tenth of a second, and
+  <code>PacingSummary</code> is the one line of it a diagnostics panel wants.
 </p>
 
 <p>
@@ -559,6 +632,128 @@ View.MaxFrameRate  = 30;                       <span class="c">// and never more
   under <code>OnDemand</code>, but at the rate the compositor answers rather than at its own. The demo's
   screens scene, three programs at ten a second: 118 frames a second continuous, 13 to 15 on demand,
   and the picture animates in both.
+</p>
+
+<h3 id="trace">Reading a trace</h3>
+
+<p>
+  Averages say a frame costs 4 ms; they cannot say which frame cost 40. For that, give the view a
+  <a href="Ava3D.FrameTrace.html">FrameTrace</a> — or run with <code>AVA3D_TRACE=frames.json</code> in the
+  environment, which gives every view one and writes it when the view leaves the tree and when the process
+  exits:
+</p>
+
+<pre><code>View.Trace = new FrameTrace();                    <span class="c">// the last 2,000 frames, a struct each</span>
+
+using (View.Trace.Mark("deck build"))             <span class="c">// a span of your own, from any thread</span>
+    BuildDeck();
+
+using var file = File.Create("frames.json");
+View.Trace.Export(file, TraceFormat.ChromeJson);  <span class="c">// or TraceFormat.Csv, one row a frame</span></code></pre>
+
+<p>
+  Open the JSON at <code>ui.perfetto.dev</code>. Three tracks. <strong>ui</strong> carries each <a class="term-link" href="glossary.html#g-snapshot">snapshot</a> build
+  and any marker made on that thread. <strong>render</strong> carries each frame: the wait for the compositor,
+  then the frame itself — or a shorter <em>reuse</em> where the last picture was shown again. <strong>gpu</strong>
+  carries what the card spent, split into shadow, contact, scene and bloom where the backend can bracket them.
+  Click a frame for its arguments: which scene and snapshot it drew, why the snapshot was rebuilt
+  ("Structure, Transform"; "Animation" when a clip did it; "Program" when a texture program redrew),
+  uploads and evictions during it, and the bytes resident afterwards. <code>Frames</code> is the same data as
+  records, for a test or a dashboard.
+</p>
+
+<p>
+  <strong>What the GPU track can and cannot say.</strong> Its lengths are measured on the card's own clock; its
+  position is not — a GPU span is placed after the frame that submitted it, because the two clocks are not the
+  same clock. Vulkan and desktop OpenGL bracket every pass. Metal reports the frame's total from its command
+  buffer and leaves the passes empty. The browser has no timer queries unless the page was granted
+  <code>EXT_disjoint_timer_query_webgl2</code>, which it usually is not, and then the track is simply absent.
+  Bloom is Skia's pass and is bracketed on OpenGL only, where it shares the context. <code>PresentMs</code> is
+  always null: nothing in this process learns when a frame reached the glass, for the reason two paragraphs up.
+</p>
+
+<p>
+  <code>tools/bench.sh --trace &lt;dir&gt;</code> writes one trace per measured run beside the table it prints.
+</p>
+
+<h2 id="resident">Keeping resources resident</h2>
+
+<p>
+  A texture is decoded the first frame something draws it and copied to the card a few milliseconds a frame;
+  a mesh is uploaded the first frame it is drawn. Until then the surface wears a stand-in — flat white for
+  a colour map, flat blue for a <a class="term-link" href="glossary.html#g-normal-map">normal map</a> — and that is the cost a scene switch used to show: a second of
+  white panels while forty maps came up, every time, because what the previous scene had uploaded was
+  thrown away the moment it stopped being drawn.
+</p>
+
+<p>
+  Now what is uploaded stays. Every view on the same graphics device draws from one set of resident
+  resources, so a texture a second view names is drawn without a second upload, and a scene switched away
+  from and back within the grace period comes back complete. Three numbers govern the set, and one policy
+  carries them:
+</p>
+
+<pre><code>View.ResourcePolicy = new ResourcePolicy
+{
+    BudgetBytes = 512L &lt;&lt; 20,        <span class="c">// zero, the default, takes the device's own recommendation</span>
+    GraceSeconds = 5,                <span class="c">// unused for this long, and a resource goes</span>
+    UploadMillisecondsPerFrame = 2   <span class="c">// what the render thread spends copying, per frame</span>
+};</code></pre>
+
+<p>
+  Past the budget, the least recently drawn resource goes first — never one any view is currently drawing,
+  whether or not that view is rendering, so an idle <code>OnDemand</code> view keeps its scene on the card.
+  Under the budget nothing goes until the grace period has passed since it was last drawn. The budget
+  defaults to half of what the device reports as its working set on Metal, half the largest device-local
+  heap (or its <code>VK_EXT_memory_budget</code> figure) on Vulkan, 512 MB on OpenGL, which has no way to
+  ask, and 256 MB of decoded pixels for the CPU renderer. The policy is the device's rather than the view's:
+  where two views on one card ask for different things, the most permissive value of each field is in
+  force. <a href="Ava3D.Resources.html">Resources.DefaultPolicy</a> is what a view with none set applies.
+</p>
+
+<p>
+  Decoding, resizing and building mip chains happen on the thread pool, a bounded few at a time, so the
+  frame never waits on an image; what the render thread does is the copy into device memory, inside
+  <code>UploadMillisecondsPerFrame</code>, one image at least however large it is. A view under
+  <code>OnDemand</code> keeps its loop ticking while anything is on its way and draws only when a decoded
+  image is waiting, which is what makes <code>SceneReady</code> arrive on an idle view rather than on the
+  next change.
+</p>
+
+<p>
+  To have a scene on the card before it is shown, prepare it:
+</p>
+
+<pre><code>var report = await View.PrepareAsync(nextScene, progress);   <span class="c">// decodes and uploads, without showing it</span>
+View.Scene = nextScene;                                       <span class="c">// the first frame is complete; SceneReady fires on it</span></code></pre>
+
+<p>
+  The task completes when everything the scene draws with is resident and says what it cost in
+  <a href="Ava3D.ScenePreparation.html">ScenePreparation</a>; the progress reports
+  <a href="Ava3D.PrepareProgress.html">bytes and counts</a> as they arrive. A view not yet in the tree waits
+  for its attachment first. What a preparation makes resident stays in use until the scene is assigned to
+  that view, so nothing prepared is evicted in the gap; cancelling releases what was decoded and nothing
+  else is drawing.
+</p>
+
+<p>
+  Two more levers, for the switch itself. <code>View.SwapPolicy = SwapPolicy.WhenReady</code> keeps the
+  previous scene's frame on screen, unchanged, until the new scene is resident, then switches on one frame
+  — no stand-ins, at the price of the old picture staying up for the length of the uploads; a view with
+  no frame to keep draws the new scene at once, as the default does. And
+  <code>View.Retain(scene)</code> pins a scene's meshes and textures against eviction, whatever the policy
+  says, until the result is disposed — for the hub a game keeps returning to, or a scene that has to
+  appear complete the instant it is shown, prepared once and retained after.
+</p>
+
+<p>
+  <a href="Ava3D.RenderInfo.html">RenderInfo</a> reports the device's <code>ResidentBytes</code> against
+  <code>ResourceBudgetBytes</code>, how many resources the scene being drawn is still waiting for in
+  <code>PendingUploads</code>, and the running <code>Uploads</code> and <code>Evictions</code>; the trace
+  carries the uploads and evictions of each frame and the bytes resident after it. A second visit to a
+  scene that shows uploads is a scene whose textures are new objects each time — the caches are keyed by
+  identity, so a scene rebuilt from the same <code>Texture</code> and <code>Mesh</code> objects costs
+  nothing, and one that generates fresh ones costs the whole model again.
 </p>
 
 <h2 id="cpu">When there is no GPU</h2>
@@ -599,9 +794,11 @@ Skia  · 2592×1302 · 68 draws ·  6,872 triangles · 11.45 ms/render</code></p
   <li><strong>Merge static assemblies</strong> that share a material, and nothing else. <code>Batching.Fold</code>
       finds them; name or pin whatever must stay separate.</li>
   <li><strong>Leave culling on</strong>, and read <code>RenderInfo</code> to see what it is dropping.</li>
+  <li><strong>Stop drawing what is too far to matter</strong> — <code>MaxDrawDistance</code> for ground cover
+      and anything past the fog, <code>LevelsOfDetail</code> for things that are small at a distance.</li>
   <li><strong>Write into arrays and call <code>InvalidateGeometry</code></strong> rather than building a new
       <code>Mesh</code> when geometry changes.</li>
-  <li><strong>Hide idle things with <code>IsVisible = false</code></strong> — the <a class="term-link" href="glossary.html#g-snapshot">snapshot</a> skips the whole
+  <li><strong>Hide idle things with <code>IsVisible = false</code></strong> — the snapshot skips the whole
       subtree.</li>
   <li><strong>Generate maps with <code>Texture.FromPixels</code></strong>, never through a PNG.</li>
   <li><strong>Write into pixels and call <code>Texture.Refresh</code></strong> rather than building a new
@@ -624,6 +821,8 @@ Skia  · 2592×1302 · 68 draws ·  6,872 triangles · 11.45 ms/render</code></p
   <p>And the culling pair — one build, one shot of the film, the feature off and then on:</p>
   <pre><code>AVA3D_STORY=1 AVA3D_STORY_AT=300 AVA3D_CULL=0 AVA3D_PROBE=8 dotnet run --project samples/Ava3D.Demo.Desktop
 AVA3D_STORY=1 AVA3D_STORY_AT=300             AVA3D_PROBE=8 dotnet run --project samples/Ava3D.Demo.Desktop</code></pre>
+  <p>The forest at its busiest second, with levels of detail and draw distances doing their work:</p>
+  <pre><code>AVA3D_SCENE=Fog AVA3D_SCENE_AT=30 AVA3D_COMPLETE_TIMING=1 AVA3D_PROBE=12 dotnet run --project samples/Ava3D.Demo.Desktop</code></pre>
   <p>The frame-rate ceiling, and the same scene left to draw only when something changes:</p>
   <pre><code>AVA3D_SCENE=<span class="s">"Programmable screens"</span> AVA3D_MAXFPS=12   AVA3D_PROBE=8 dotnet run --project samples/Ava3D.Demo.Desktop
 AVA3D_SCENE=<span class="s">"Programmable screens"</span> AVA3D_ONDEMAND=1 AVA3D_PROBE=8 dotnet run --project samples/Ava3D.Demo.Desktop</code></pre>
@@ -638,10 +837,10 @@ AVA3D_SCENE=<span class="s">"Clock tower"</span> AVA3D_RENDER_SCALE=2 dotnet run
 </p>
 
 </main>
-<aside class="article-side"><nav class="article-toc" aria-label="In this article"><p>In this article</p><ul><li><a href="#draw-calls">Draw calls, not triangles</a></li><li><a href="#share">Share meshes; do not copy them</a></li><li><a href="#instances">One node, many copies</a></li><li><a href="#merge">Merge what never moves apart</a></li><li><a href="#culling">What the camera cannot see</a></li><li><a href="#textures">Textures</a></li><li><a href="#snapshot">The per-frame snapshot</a></li><li><a href="#measure">Measure your own scene</a></li><li><a href="#pixels">How many pixels it draws</a></li><li><a href="#edges">Edges, and what smoothing them costs</a></li><li><a href="#fewer-frames">Drawing fewer frames</a></li><li><a href="#cpu">When there is no GPU</a></li><li><a href="#checklist">The short version</a></li></ul></nav></aside>
+<aside class="article-side"><nav class="article-toc" aria-label="In this article"><p>In this article</p><ul><li><a href="#draw-calls">Draw calls, not triangles</a></li><li><a href="#share">Share meshes; do not copy them</a></li><li><a href="#instances">One node, many copies</a></li><li><a href="#merge">Merge what never moves apart</a></li><li><a href="#culling">What the camera cannot see</a></li><li><a href="#distance">Far away</a></li><li><a href="#textures">Textures</a></li><li><a href="#snapshot">The per-frame snapshot</a></li><li><a href="#measure">Measure your own scene</a></li><li><a href="#pixels">How many pixels it draws</a></li><li><a href="#edges">Edges, and what smoothing them costs</a></li><li><a href="#fewer-frames">Drawing fewer frames</a></li><li><a href="#resident">Keeping resources resident</a></li><li><a href="#cpu">When there is no GPU</a></li><li><a href="#checklist">The short version</a></li></ul></nav></aside>
 </div>
 <footer>
-  <p>Ava3DControl 12.1.0-preview.13 · the reference is generated from the XML documentation comments in the source.</p>
+  <p>Ava3DControl 12.1.0-preview.14 · the reference is generated from the XML documentation comments in the source.</p>
   <p>
     <a href="../index.html">Home</a> ·
     <a href="https://github.com/pavel-zheltiakov/Ava3DControl">GitHub</a> ·
