@@ -15,7 +15,7 @@
 <a class="skip-link" href="#content">Skip to content</a>
 <header class="bar"><nav class="nav" aria-label="Site">
   <a class="brand" href="../index.html" title="Home">Ava3D<span>Control</span></a>
-  <span class="tag">12.1.0-preview.14 · beta</span>
+  <span class="tag">12.1.0-preview.15 · beta</span>
   <div class="links">
     <a href="../index.html">Home</a>
     <a href="a-scene-from-nothing.html">3D Guide</a>
@@ -150,6 +150,44 @@
   scene</strong>, not from a timer of its own. A caption that fades on a <code>DispatcherTimer</code> while
   the picture moves on the compositor's clock drifts against it, and a viewer notices without being able to
   say why.
+</p>
+
+<h2 id="layers">Painted over the picture: layers</h2>
+
+<p>
+  A control is the answer until the HUD is <em>painted</em>: a plate with a cut corner, hairlines, a gradient,
+  glyphs under a blur, drawn with an <code>SKCanvas</code>. The obvious way to do that is a control whose
+  <code>Render</code> takes a Skia lease and paints into the window's surface, and it is the one to avoid over
+  a heavy scene. That paint is a second pass into the same surface as the view's frame, and it was measured
+  holding a window still for eleven seconds at a time while the application ran on underneath.
+</p>
+
+<p>
+  <a href="Ava3D.Ava3DLayer.html">Ava3DLayer</a> is the same drawing done by the view itself, after its own
+  picture, in its own paint. A layer captures what it needs on the UI thread and draws it on the render thread,
+  into a texture it keeps:
+</p>
+
+<pre><code><span class="k">sealed class</span> Plate : Ava3DLayer&lt;(<span class="k">string</span> Text, <span class="k">float</span> Heat)&gt;
+{
+    <span class="k">public string</span> Text = <span class="s">""</span>;
+    <span class="k">public float</span> Heat;
+    <span class="k">protected override</span> (<span class="k">string</span>, <span class="k">float</span>) Capture() =&gt; (Text, Heat);
+    <span class="k">protected override void</span> Draw(SKCanvas canvas, (<span class="k">string</span> Text, <span class="k">float</span> Heat) frame, Size size)
+    {
+        <span class="c">// the plate, the hairlines, the text: in the view's units, the canvas already scaled</span>
+    }
+}
+
+view.Layers.Add(plate);
+plate.Heat = 0.7f;
+plate.Invalidate();   <span class="c">// drawn again; the 3D scene is not rendered again for it</span></code></pre>
+
+<p>
+  A still HUD over a moving scene costs one image a frame, and a HUD that changes over a still scene repaints
+  without the scene being drawn. A layer is pixels: it cannot be clicked or read by a screen reader, so a
+  button stays a control, placed by <a href="Ava3D.Ava3DOverlay.html">Ava3DOverlay</a> if it follows the
+  scene. Both can be on one view. <code>ComposeAsync</code> includes the layers, since it is the picture as seen.
 </p>
 
 <h2 id="anchored">Anchored to something in the scene</h2>
@@ -311,9 +349,25 @@
 
 <p>
   Scanlines, a sweep, film grain, a vignette, chromatic aberration, a tear. All of these are one 2D pass over
-  a finished image, and Avalonia's own drawing is the right place for them: it is one implementation instead
-  of three <a class="term-link" href="glossary.html#g-shader">shader</a> dialects and a software rasteriser, it composites on the same surface with no intermediate
-  bitmap, and it can be animated from the same clock as the scene.
+  a finished image, and they come in two kinds. The ones that only <em>add</em>, such as scanlines, grain or
+  a sweep, can be any drawing over the view: a control, or a layer. The ones that <em>change the picture</em>,
+  such as a tint, a warp, aberration or a pane of glass bending what is behind it, have to read it, and a
+  control drawn over the view cannot. A layer's <a href="Ava3D.LayerEffect.html">LayerEffect</a> can: it is
+  an SkSL <a class="term-link" href="glossary.html#g-shader">shader</a> with the scene under the layer as an input.
+</p>
+
+<pre><code>layer.Effect = <span class="k">new</span> LayerEffect(<span class="s">"""
+    uniform shader scene;
+    uniform float uTime;
+    half4 main(float2 p) {
+        float wobble = sin(p.y * 0.08 + uTime * 3) * 2;      // a glass pane's ripple
+        return scene.eval(p + float2(wobble, 0));
+    }
+    """</span>);</code></pre>
+
+<p>
+  It runs in Skia, where the view composites, so it is the same picture on Metal, Vulkan, OpenGL and the CPU.
+  It is paid per pixel of the view, which on the CPU renderer is a few milliseconds a frame at a Retina size.
 </p>
 
 <p>
@@ -326,16 +380,17 @@
 <p>
   What genuinely cannot be done from outside is anything that needs the scene's own depth or colour buffer —
   depth of field, <a class="term-link" href="glossary.html#g-occlusion">ambient occlusion</a>, screen-space reflection. Those need a second pass on every backend, which
-  this control does not have. A refraction faked as a distortion of a material's own map is a
-  <a href="a-texture-that-is-a-program.html">material</a> question and is answerable; a refraction of whatever happens to be
-  behind the surface is not.
+  this control does not have. A layer effect bends the finished picture and knows nothing of what was near or
+  far in it: a pane of glass that ripples everything behind it is one; a lens that blurs only what is out of
+  focus is not. A refraction that has to know depth is still a
+  <a href="a-texture-that-is-a-program.html">material</a> question.
 </p>
 
 </main>
-<aside class="article-side"><nav class="article-toc" aria-label="In this article"><p>In this article</p><ul><li><a href="#three-places">Three places a thing can be drawn</a></li><li><a href="#over-the-picture">Over the picture</a></li><li><a href="#anchored">Anchored to something in the scene</a></li><li><a href="#in-the-scene">In the scene</a></li><li><a href="#choosing">Choosing between the three</a></li><li><a href="#whole-picture">Effects over the whole picture</a></li></ul></nav></aside>
+<aside class="article-side"><nav class="article-toc" aria-label="In this article"><p>In this article</p><ul><li><a href="#three-places">Three places a thing can be drawn</a></li><li><a href="#over-the-picture">Over the picture</a></li><li><a href="#layers">Painted over the picture: layers</a></li><li><a href="#anchored">Anchored to something in the scene</a></li><li><a href="#in-the-scene">In the scene</a></li><li><a href="#choosing">Choosing between the three</a></li><li><a href="#whole-picture">Effects over the whole picture</a></li></ul></nav></aside>
 </div>
 <footer>
-  <p>Ava3DControl 12.1.0-preview.14 · the reference is generated from the XML documentation comments in the source.</p>
+  <p>Ava3DControl 12.1.0-preview.15 · the reference is generated from the XML documentation comments in the source.</p>
   <p>
     <a href="../index.html">Home</a> ·
     <a href="https://github.com/pavel-zheltiakov/Ava3DControl">GitHub</a> ·

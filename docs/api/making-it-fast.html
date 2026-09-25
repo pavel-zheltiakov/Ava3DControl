@@ -15,7 +15,7 @@
 <a class="skip-link" href="#content">Skip to content</a>
 <header class="bar"><nav class="nav" aria-label="Site">
   <a class="brand" href="../index.html" title="Home">Ava3D<span>Control</span></a>
-  <span class="tag">12.1.0-preview.14 · beta</span>
+  <span class="tag">12.1.0-preview.15 · beta</span>
   <div class="links">
     <a href="../index.html">Home</a>
     <a href="a-scene-from-nothing.html">3D Guide</a>
@@ -377,8 +377,7 @@ with        279,024 triangles ·  9.4–11.8 ms a frame      (4K: 21.7–22.5 �
 <p>
   A map can also arrive already compressed, and stay that way.
   <a href="Ava3D.Ktx2Loader.html">Ktx2Loader</a> reads a <code>.ktx2</code> file — the container <a class="term-link" href="glossary.html#g-gltf">glTF</a>'s own
-  compressed-texture extension uses, and what <code>toktx</code> writes from a PNG — with its format, its
-  size and its whole mip chain in the header:
+  compressed-texture extension uses — with its format, its size and its whole mip chain in the header:
 </p>
 
 <pre><code>material.BaseColorTexture = Ktx2Loader.Load(File.ReadAllBytes(<span class="s">"hull.ktx2"</span>));</code></pre>
@@ -389,6 +388,15 @@ with        279,024 triangles ·  9.4–11.8 ms a frame      (4K: 21.7–22.5 �
   compressed <em>in</em> the card, which is the part that matters on a device where texture memory is the
   budget. <a href="Ava3D.TextureFormat.html">TextureFormat</a> names the ten it understands: BC1, BC3, BC4 and
   BC5 for desktop, BC7 for better desktop, ETC2 for GL ES and WebGL 2, ASTC for mobile.
+</p>
+
+<p>
+  Which tool makes the file matters. <code>toktx --encode etc1s</code> and <code>--encode uastc</code> write
+  Basis Universal, which needs a transcoder this library does not carry, so the loader refuses those by name.
+  <code>toktx --encode astc</code> writes ASTC, which loads in 4×4 and 8×8 blocks. <code>toktx</code> without
+  <code>--encode</code> writes uncompressed <a class="term-link" href="glossary.html#g-texture">texels</a>, which are refused too: for those, a PNG is the same thing
+  and simpler. For the BC formats, use a BC encoder such as Compressonator or NVIDIA Texture Tools, writing
+  KTX2.
 </p>
 
 <div class="tip">
@@ -761,7 +769,9 @@ View.Scene = nextScene;                                       <span class="c">//
 <p>
   On a host that offers no GPU context the CPU fallback takes over, and it is a different machine rather than
   a slower one: it lights per vertex instead of per pixel, carries only the base-colour map, and fills every
-  pixel in managed code — against its own <a class="term-link" href="glossary.html#g-depth-buffer">depth buffer</a>, in horizontal bands across every core. The demo's
+  pixel in managed code — against its own <a class="term-link" href="glossary.html#g-depth-buffer">depth buffer</a>, in horizontal bands across every core. Shadows are
+  the one thing it reads per pixel, so a shadow-casting light is the most expensive light to add there, and
+  a <a class="term-link" href="glossary.html#g-point-light">point light</a>'s the most of all. The demo's
   Contact scene, the same moment and the same window, the two renderers side by side:
 </p>
 
@@ -840,7 +850,7 @@ AVA3D_SCENE=<span class="s">"Clock tower"</span> AVA3D_RENDER_SCALE=2 dotnet run
 <aside class="article-side"><nav class="article-toc" aria-label="In this article"><p>In this article</p><ul><li><a href="#draw-calls">Draw calls, not triangles</a></li><li><a href="#share">Share meshes; do not copy them</a></li><li><a href="#instances">One node, many copies</a></li><li><a href="#merge">Merge what never moves apart</a></li><li><a href="#culling">What the camera cannot see</a></li><li><a href="#distance">Far away</a></li><li><a href="#textures">Textures</a></li><li><a href="#snapshot">The per-frame snapshot</a></li><li><a href="#measure">Measure your own scene</a></li><li><a href="#pixels">How many pixels it draws</a></li><li><a href="#edges">Edges, and what smoothing them costs</a></li><li><a href="#fewer-frames">Drawing fewer frames</a></li><li><a href="#resident">Keeping resources resident</a></li><li><a href="#cpu">When there is no GPU</a></li><li><a href="#checklist">The short version</a></li></ul></nav></aside>
 </div>
 <footer>
-  <p>Ava3DControl 12.1.0-preview.14 · the reference is generated from the XML documentation comments in the source.</p>
+  <p>Ava3DControl 12.1.0-preview.15 · the reference is generated from the XML documentation comments in the source.</p>
   <p>
     <a href="../index.html">Home</a> ·
     <a href="https://github.com/pavel-zheltiakov/Ava3DControl">GitHub</a> ·

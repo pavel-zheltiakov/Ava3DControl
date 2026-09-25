@@ -15,7 +15,7 @@
 <a class="skip-link" href="#content">Skip to content</a>
 <header class="bar"><nav class="nav" aria-label="Site">
   <a class="brand" href="../index.html" title="Home">Ava3D<span>Control</span></a>
-  <span class="tag">12.1.0-preview.14 · beta</span>
+  <span class="tag">12.1.0-preview.15 · beta</span>
   <div class="links">
     <a href="../index.html">Home</a>
     <a href="a-scene-from-nothing.html">3D Guide</a>
@@ -639,9 +639,9 @@ sky.CastsShadow = <span class="k">false</span>;      <span class="c">// a backdr
 
 <div class="tip">
   <p>
-    <strong>The CPU renderer shades per vertex</strong>, so its shadow is only as sharp as the mesh it
-    lands on. A floor of four vertices interpolates a whole scene away; a floor divided ninety-six times
-    draws it. The GPU renderers shade per pixel and do not care.
+    <strong>The CPU renderer lights per vertex but reads shadows per pixel</strong>, so a shadow keeps its
+    shape on a floor of four vertices. Its map stops at 512 texels whatever <code>ShadowMapSize</code> asks
+    for, so its edges are softer than the GPU renderers' on a large scene.
   </p>
 </div>
 
@@ -779,7 +779,7 @@ AVA3D_SCENE=UvVariation  dotnet run --project samples/Ava3D.Demo.Desktop</code><
 <aside class="article-side"><nav class="article-toc" aria-label="In this article"><p>In this article</p><ul><li><a href="#shaders">What a shader is, and why you are not writing one</a></li><li><a href="#normals">Normals: which way a surface faces</a></li><li><a href="#metallic-roughness">The two dials</a></li><li><a href="#maps">Maps: varying it across the surface</a></li><li><a href="#uv-transform">Moving a map around the surface</a></li><li><a href="#projection">Coordinates that do not come from the mesh</a></li><li><a href="#detail">The layer underneath everything</a></li><li><a href="#lights">Lights</a></li><li><a href="#shadows">Shadows</a></li><li><a href="#extra-terms">Four terms that are not physics</a></li><li><a href="#pixel-contract">The pixel contract</a></li></ul></nav></aside>
 </div>
 <footer>
-  <p>Ava3DControl 12.1.0-preview.14 · the reference is generated from the XML documentation comments in the source.</p>
+  <p>Ava3DControl 12.1.0-preview.15 · the reference is generated from the XML documentation comments in the source.</p>
   <p>
     <a href="../index.html">Home</a> ·
     <a href="https://github.com/pavel-zheltiakov/Ava3DControl">GitHub</a> ·

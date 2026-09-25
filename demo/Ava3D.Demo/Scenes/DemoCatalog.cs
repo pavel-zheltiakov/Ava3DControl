@@ -67,6 +67,7 @@ public static class DemoCatalog
         new("Shadows", "Icon.Shadow",
         [
             () => new ShadowsScene(),
+            () => new ShadowEdgesScene(),
             () => new ShadowProbeScene(),
             () => new ClockTowerScene()
         ]),
@@ -111,7 +112,8 @@ public static class DemoCatalog
         new("Interaction", "Icon.Pointer",
         [
             () => new PickingScene(),
-            () => new HudScene()
+            () => new HudScene(),
+            () => new PaintedHudScene()
         ]),
 
         new("Animation", "Icon.Play",

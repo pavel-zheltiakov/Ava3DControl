@@ -1,4 +1,4 @@
-# Ava3DControl · 12.1.0-preview.14
+# Ava3DControl · 12.1.0-preview.15
 
 A 3D viewport control for [Avalonia](https://avaloniaui.net/). Metallic-roughness PBR, shadows, HDR, skeletal
 animation, glTF loading and triangle-accurate picking, in one binary that renders through Metal, Vulkan,

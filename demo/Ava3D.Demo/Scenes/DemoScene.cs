@@ -143,6 +143,13 @@ public abstract class DemoScene
     /// </summary>
     public virtual void Overlay(Ava3DOverlay overlay) { }
 
+    /// <summary>
+    /// Adds the 2D layers the view paints over this scene's frame. Called after <see cref="Overlay"/>, with
+    /// the view's layers already emptied, so a scene that paints nothing inherits nothing. See
+    /// <see cref="Ava3DLayer"/>.
+    /// </summary>
+    public virtual void Layers(IList<Ava3DLayer> layers) { }
+
     /// <summary>Whether this scene wants <see cref="Update(Scene, double)"/> called.</summary>
     public virtual bool Animates => false;
 

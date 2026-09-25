@@ -15,7 +15,7 @@
 <a class="skip-link" href="#content">Skip to content</a>
 <header class="bar"><nav class="nav" aria-label="Site">
   <a class="brand" href="../index.html" title="Home">Ava3D<span>Control</span></a>
-  <span class="tag">12.1.0-preview.14 · beta</span>
+  <span class="tag">12.1.0-preview.15 · beta</span>
   <div class="links">
     <a href="../index.html">Home</a>
     <a href="a-scene-from-nothing.html">3D Guide</a>
@@ -153,8 +153,8 @@
 <p>
   Where there is no WebGL — a locked-down kiosk, a browser with hardware acceleration switched off, an
   automated run with no GPU — the control draws through Skia on the CPU, and
-  <code>RenderInfo.Renderer</code> says so. The picture is the base-colour map lit once per <a class="term-link" href="glossary.html#g-vertex">vertex</a>: no
-  per-pixel lighting, no <a class="term-link" href="glossary.html#g-normal">normal</a>, <a class="term-link" href="glossary.html#g-pbr">metallic-roughness</a>, emissive or occlusion maps, no bloom on the default
+  <code>RenderInfo.Renderer</code> says so. The picture is the base-colour map lit once per <a class="term-link" href="glossary.html#g-vertex">vertex</a>, with
+  shadows read per pixel: no per-pixel lighting, no <a class="term-link" href="glossary.html#g-normal">normal</a>, <a class="term-link" href="glossary.html#g-pbr">metallic-roughness</a>, emissive or occlusion maps, no bloom on the default
   pipeline, and the frame is filled at up to four megapixels before it is drawn smaller and stretched. The
   rows in <code>Features</code> say each of these individually, with what to do instead.
 </p>
@@ -239,18 +239,29 @@ view.Scene = scene;</code></pre>
   <code>webglcontextlost</code> and <code>webglcontextrestored</code> on the canvas. Neither reaches the code
   drawing into the context, and after a restore the same context object is usable again with everything in
   it gone, so nothing in the control can tell. The page has to say so, through
-  <a href="Ava3D.Ava3DView.html">Ava3DView.ResetRenderer</a>, which drops the renderer and builds it again
-  on the next frame with every GPU resource made afresh.
+  <a href="Ava3D.Ava3DView.html">Ava3DView.NotifyGraphicsLost</a> and <code>NotifyGraphicsRestored</code>.
+  The second drops the renderer and builds it again on the next frame, with every GPU resource made afresh.
 </p>
 
 <pre><code><span class="c">// app.js — listened on every canvas under Avalonia's mount point, once the application is up</span>
-canvas.addEventListener(<span class="s">'webglcontextlost'</span>, event =&gt; event.preventDefault());   <span class="c">// or no restore ever comes</span>
-canvas.addEventListener(<span class="s">'webglcontextrestored'</span>, () =&gt; restored());               <span class="c">// the [JSExport] below</span></code></pre>
+canvas.addEventListener(<span class="s">'webglcontextlost'</span>, event =&gt; { event.preventDefault(); lost(); });  <span class="c">// no preventDefault, no restore</span>
+canvas.addEventListener(<span class="s">'webglcontextrestored'</span>, () =&gt; restored());                   <span class="c">// the [JSExport]s below</span></code></pre>
 
 <pre><code><span class="c">// Program.cs</span>
 [JSExport]
+<span class="k">internal static void</span> ContextLost() =&gt;
+    Dispatcher.UIThread.Post(() =&gt; MainView.Current?.View.NotifyGraphicsLost(<span class="s">"webglcontextlost"</span>));
+
+[JSExport]
 <span class="k">internal static void</span> ContextRestored() =&gt;
-    Dispatcher.UIThread.Post(() =&gt; MainView.Current?.View.ResetRenderer());</code></pre>
+    Dispatcher.UIThread.Post(() =&gt; MainView.Current?.View.NotifyGraphicsRestored());</code></pre>
+
+<p>
+  The view raises <code>GraphicsLost</code> once for the loss, and <code>GraphicsRestored</code> once the
+  rebuilt renderer has drawn its first frame. That is where a page covers the view with "reconnecting…" and
+  takes the cover away again. The same two events fire on the desktop for the losses the control finds by
+  itself, so a host handles both in one place.
+</p>
 
 <p>
   <code>preventDefault</code> on the loss is what makes the restore possible at all; a browser does not
@@ -267,10 +278,12 @@ canvas.addEventListener(<span class="s">'webglcontextrestored'</span>, () =&gt; 
   flowing. But Avalonia 12.1's browser backend has no handler for the two events and does not rebuild its
   own Skia context, so what it composites after the restore is nothing — the overlay label, which is pure
   Avalonia, is gone whether the renderer was reset or not (<code>?reset=0</code> in the sample shows the
-  difference). <code>ResetRenderer</code> is the control's half of a recovery whose other half does not
-  exist yet. Until it does, a page that gets its context back should call <code>ResetRenderer</code> and
-  then <code>location.reload()</code>: the reload is cached and costs a second, and it is the only thing
-  that brings the rest of the interface back. The probe reports the picture after the restore as
+  difference). <code>NotifyGraphicsRestored</code> is the control's half of a recovery whose other half does
+  not exist yet. The view's frame reaches the screen through that same Skia context, so until Avalonia
+  rebuilds it nothing is presented at all, the view included: the probe measures nothing drawn after the
+  restore. A page that gets its context back should therefore call it, and then
+  <code>location.reload()</code> once <code>GraphicsRestored</code> has fired: the reload is cached and costs a second, and it is the only thing
+  that brings the picture back. The probe reports the picture after the restore as
   "composition lost" for exactly this reason, and does not fail on it.
 </p>
 
@@ -381,7 +394,7 @@ python3 serve.py artifacts/browser-minimal/wwwroot 8131     <span class="c"># th
 <aside class="article-side"><nav class="article-toc" aria-label="In this article"><p>In this article</p><ul><li><a href="#what-you-get">What the browser gives you</a></li><li><a href="#what-it-lacks">What WebGL 2 lacks, and how each effect degrades</a></li><li><a href="#fallback">The software fallback</a></li><li><a href="#assets">Assets arrive over HTTP</a></li><li><a href="#threads">Threads, and the two headers</a></li><li><a href="#context-loss">Losing the context</a></li><li><a href="#trimmed">Publishing trimmed</a></li><li><a href="#checking">Checking it</a></li></ul></nav></aside>
 </div>
 <footer>
-  <p>Ava3DControl 12.1.0-preview.14 · the reference is generated from the XML documentation comments in the source.</p>
+  <p>Ava3DControl 12.1.0-preview.15 · the reference is generated from the XML documentation comments in the source.</p>
   <p>
     <a href="../index.html">Home</a> ·
     <a href="https://github.com/pavel-zheltiakov/Ava3DControl">GitHub</a> ·

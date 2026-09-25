@@ -123,7 +123,10 @@ public sealed class SpotlightScene : DemoScene
             new Material { Name = "shade", BaseColor = new Vector4(0.20f, 0.20f, 0.22f, 1f), Metallic = 0.9f, Roughness = 0.35f })
         {
             Name = "shade",
-            Position = new Vector3(0f, 0.18f, 0f)
+            Position = new Vector3(0f, 0.18f, 0f),
+            // The light is inside it, so a shade that casts closes the beam: every renderer drew a dim pool
+            // and neither block's shadow.
+            CastsShadow = false
         });
 
         _housing.Children.Add(new MeshNode(

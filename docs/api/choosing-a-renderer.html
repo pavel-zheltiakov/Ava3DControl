@@ -15,7 +15,7 @@
 <a class="skip-link" href="#content">Skip to content</a>
 <header class="bar"><nav class="nav" aria-label="Site">
   <a class="brand" href="../index.html" title="Home">Ava3D<span>Control</span></a>
-  <span class="tag">12.1.0-preview.14 · beta</span>
+  <span class="tag">12.1.0-preview.15 · beta</span>
   <div class="links">
     <a href="../index.html">Home</a>
     <a href="a-scene-from-nothing.html">3D Guide</a>
@@ -317,7 +317,7 @@ foreach (var component in vulkan.MissingComponents)
 
 <p>
   The CPU backend is the deliberate exception, and a larger one. It shades per <a class="term-link" href="glossary.html#g-vertex">vertex</a> rather than per pixel,
-  samples only the base-colour map, and fills whole pixels rather than anti-aliasing their edges. What it does
+  shadows aside, samples only the base-colour map, and fills whole pixels rather than anti-aliasing their edges. What it does
   share with the other three is the answer to what is in front of what: it rasterises against its own depth
   buffer, so hidden surfaces are hidden for the same reason and in the same order. It is a fallback that keeps
   its promises small, not a GPU renderer pretending to be one of the others.
@@ -327,7 +327,7 @@ foreach (var component in vulkan.MissingComponents)
 <aside class="article-side"><nav class="article-toc" aria-label="In this article"><p>In this article</p><ul><li><a href="#the-question">One question, four answers</a></li><li><a href="#not-a-default">Three of the four are somebody's default. Vulkan is not.</a></li><li><a href="#vulkan-on-a-mac">On a Mac, Vulkan is the one renderer that needs no restart at all</a></li><li><a href="#no-failure">There is no &quot;graphics initialisation failed&quot;</a></li><li><a href="#asking">Asking for a different one</a></li><li><a href="#reasons">Why &quot;unavailable&quot; always comes with a reason</a></li><li><a href="#same-picture">The picture is the same either way</a></li></ul></nav></aside>
 </div>
 <footer>
-  <p>Ava3DControl 12.1.0-preview.14 · the reference is generated from the XML documentation comments in the source.</p>
+  <p>Ava3DControl 12.1.0-preview.15 · the reference is generated from the XML documentation comments in the source.</p>
   <p>
     <a href="../index.html">Home</a> ·
     <a href="https://github.com/pavel-zheltiakov/Ava3DControl">GitHub</a> ·

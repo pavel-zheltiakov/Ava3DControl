@@ -1223,6 +1223,8 @@ public partial class MainView : UserControl
         // last one's. See DemoScene.Overlay.
         _hud.Children.Clear();
         _current.Overlay(_hud);
+        _view.Layers.Clear();
+        _current.Layers(_view.Layers);
 
         // The clock restarts on the next frame rather than now: `now` is the compositor's reading and
         // there is no honest way to take one from here.
