@@ -43,6 +43,7 @@ public static class DemoCatalog
         new("Materials", "Icon.Sphere",
         [
             () => new MaterialsScene(),
+            () => new MaterialLibraryScene(),
             () => new PbrChartScene(),
             () => new PbrShowcaseScene(),
             () => new PbrCalibrationScene(),

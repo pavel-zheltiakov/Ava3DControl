@@ -10,6 +10,9 @@
         <!-- And no src/ to take the player from, which is a separate fact and now a separate switch. -->
         <Ava3DNoPlayer>true</Ava3DNoPlayer>
 
+        <!-- The Avalonia every pin in Directory.Packages.props takes; -p:AvaloniaTestVersion=12.1.x overrides it. -->
+        <AvaloniaTestVersion Condition="'$(AvaloniaTestVersion)' == ''">12.1.3</AvaloniaTestVersion>
+
         <Nullable>enable</Nullable>
         <LangVersion>latest</LangVersion>
         <ImplicitUsings>enable</ImplicitUsings>

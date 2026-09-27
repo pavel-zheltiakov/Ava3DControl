@@ -85,6 +85,9 @@ a { color: var(--accent); }
 .crumb a { color: var(--dim); }
 .type-meta { color: var(--dim); font-size: 0.875rem; margin: 12px 0 20px; }
 .lede, .blurb { color: var(--dim); }
+figure { margin: 1.5rem 0; }
+figure img { display: block; width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--line); }
+figcaption { color: var(--dim); font-size: 0.9rem; margin-top: 0.5rem; }
 .blurb { margin-top: -4px; }
 code {
   font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;

@@ -5,14 +5,14 @@
     </PropertyGroup>
     <ItemGroup>
         <!-- Avalonia packages -->
-        <!-- All of them must move together. -->
-        <PackageVersion Include="Avalonia" Version="12.1.3" />
-        <PackageVersion Include="Avalonia.Themes.Fluent" Version="12.1.3" />
-        <PackageVersion Include="Avalonia.Fonts.Inter" Version="12.1.3" />
-        <PackageVersion Include="Avalonia.Desktop" Version="12.1.3" />
-        <PackageVersion Include="Avalonia.iOS" Version="12.1.3" />
-        <PackageVersion Include="Avalonia.Browser" Version="12.1.3" />
-        <PackageVersion Include="Avalonia.Android" Version="12.1.3" />
+        <!-- All of them take AvaloniaTestVersion (root Directory.Build.props) and must move together. -->
+        <PackageVersion Include="Avalonia" Version="$(AvaloniaTestVersion)" />
+        <PackageVersion Include="Avalonia.Themes.Fluent" Version="$(AvaloniaTestVersion)" />
+        <PackageVersion Include="Avalonia.Fonts.Inter" Version="$(AvaloniaTestVersion)" />
+        <PackageVersion Include="Avalonia.Desktop" Version="$(AvaloniaTestVersion)" />
+        <PackageVersion Include="Avalonia.iOS" Version="$(AvaloniaTestVersion)" />
+        <PackageVersion Include="Avalonia.Browser" Version="$(AvaloniaTestVersion)" />
+        <PackageVersion Include="Avalonia.Android" Version="$(AvaloniaTestVersion)" />
         <PackageVersion Include="AvaloniaUI.DiagnosticsSupport" Version="2.2.3" />
 
         <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
@@ -23,6 +23,6 @@
         <PackageVersion Include="Xamarin.AndroidX.Core.SplashScreen" Version="1.0.1.15" />
 
         <!-- Consumed when Ava3DFromPackage is set: the public repository, and the demo the site ships. -->
-        <PackageVersion Include="Ava3DControl" Version="12.1.0-preview.15" />
+        <PackageVersion Include="Ava3DControl" Version="12.1.0-preview.16" />
     </ItemGroup>
 </Project>
