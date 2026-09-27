@@ -170,30 +170,37 @@ public sealed class BoardData
 public static class BoardModel
 {
     /// <summary>
-    /// Loads <c>board.glb</c> and hands back the scene, the file's own root node, and a line about it.
-    ///
-    /// The loader gives the file one root of its own and hangs all 610 nodes under it, so that root is
-    /// both the thing to turn and the thing to search. Counting <c>scene.Children</c> instead reports one
-    /// node and finds no components at all, which is a mistake worth making only once.
+    /// <c>board.glb</c>, read once for the four scenes that show it: its 195 meshes and two images are decoded
+    /// and uploaded once, and each scene takes an instance of it.
     /// </summary>
-    public static (Scene Scene, Node Root, string Detail) Load()
+    private static readonly Lazy<(GltfAsset Asset, int Bytes)> File = new(() =>
     {
         using var stream = AssetLoader.Open(new Uri("avares://Ava3D.Demo/Assets/board.glb"));
         using var memory = new MemoryStream();
         stream.CopyTo(memory);
 
-        var bytes = memory.ToArray();
-        var scene = GltfLoader.Load(bytes, "board.glb");
-        var root = scene.Children.Count > 0
-            ? scene.Children[0]
-            : throw new InvalidDataException("board.glb has no nodes");
+        return (GltfAsset.Load(memory.ToArray()), (int)memory.Length);
+    });
+
+    /// <summary>
+    /// A copy of <c>board.glb</c> of its own and a line about it: the node the file's 610 nodes hang from,
+    /// which is both the thing to turn and the thing to search.
+    ///
+    /// Its materials are its own (<see cref="MaterialSharing.Copy"/>), because the inspector and the
+    /// indicators recolour parts and the next scene to show the board should not find them recoloured. The
+    /// geometry and the textures are the asset's, shared.
+    /// </summary>
+    public static (Node Root, string Detail) Load()
+    {
+        var (asset, bytes) = File.Value;
+        var root = asset.Instantiate(new InstantiateOptions { Materials = MaterialSharing.Copy }).Root;
 
         var parts = root.Descendants.OfType<MeshNode>().ToList();
-        var detail = $"{bytes.Length / 1024:N0} KB of .glb: {parts.Count} nodes, " +
+        var detail = $"{bytes / 1024:N0} KB of .glb: {parts.Count} nodes, " +
                      $"{parts.Select(node => node.Mesh).OfType<Mesh>().Distinct().Count()} distinct " +
                      $"meshes, {parts.Sum(node => node.Mesh?.TriangleCount ?? 0):N0} triangles.";
 
-        return (scene, root, detail);
+        return (root, detail);
     }
 
     /// <summary>

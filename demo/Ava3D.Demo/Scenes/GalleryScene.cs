@@ -1,12 +1,6 @@
-// Everything here is newer than the published package: Animator, AnimationLayer, AnimationMask,
-// MorphShapes and GltfModel all arrived with the animation work and none of them exist in
-// 12.1.0-preview.11. The public repository builds this same source against that package — see the long
-// comment in Ava3D.Demo.Desktop.csproj — so without this guard the site's demo does not compile. It comes
-// back on its own at the next release, when the package has the API.
-#if !AVA3D_FROM_PACKAGE
-
 using System.Numerics;
 using Ava3D.Demo.Textures;
+using Ava3D.Materials;
 using Avalonia.Media;
 using Avalonia.Platform;
 
@@ -49,11 +43,11 @@ public sealed class GalleryScene : DemoScene
     private static readonly Vector3 StageTop = new(0f, 0.337f, -0.45f);
 
     /// <summary>
-    /// Everything Room.cs generates, made once for the life of the process.
+    /// The paintings, the environment and the detail field, made once for the life of the process. (The
+    /// library's recipes need no such holder: it shares one bake between every use of a recipe.)
     ///
     /// Build() runs again every time this scene is selected, and it used to call every generator again
-    /// with it: about 2.6 Mtexel of noise fields, Voronoi cells and Skia encodes, on the UI thread, for
-    /// images identical to the ones already in memory. Worse than the time it cost is what it did to the
+    /// with it, on the UI thread, for images identical to the ones already in memory. Worse than the time it cost is what it did to the
     /// renderers — <see cref="Texture"/> is cached on the graphics card by instance identity, so a fresh
     /// set every rebuild is a fresh upload every rebuild, and the old ones stay resident until something
     /// trims them.
@@ -66,14 +60,6 @@ public sealed class GalleryScene : DemoScene
 
     private sealed class Dressing
     {
-        public Room.Surface Oak { get; } = Room.Oak();
-        public Room.Surface Plaster { get; } = Room.Plaster();
-        public Room.Surface Limestone { get; } = Room.Limestone();
-        public Room.Surface Wool { get; } = Room.Wool();
-        public Room.Surface Walnut { get; } = Room.Walnut();
-        public Room.Surface Brushed { get; } = Room.Brushed();
-        public Room.Surface Iron { get; } = Room.Iron();
-
         public Texture[] Artwork { get; } = [Room.Artwork(0), Room.Artwork(1), Room.Artwork(2)];
 
         public Texture Detail { get; } = Texture.DetailField(512, seed: 12);
@@ -128,10 +114,10 @@ public sealed class GalleryScene : DemoScene
          What a layer adds is the difference the clip makes, not the pose it holds.
 
          Every surface in the room is textured, and none of the textures are in the file. The .glb carries
-         sixteen materials that are a colour and a roughness each; Room.cs generates the oak, plaster,
-         limestone, wool, walnut, brushed steel and three paintings at load, and GalleryScene.Dress puts
-         them on by name. Baking them in would have added about two and a half megabytes of PNG to a 300 KB
-         asset for surfaces that are arithmetic.
+         sixteen materials that are a colour and a roughness each; the oak, plaster, limestone, wool, walnut
+         and steel are recipes from the material library, baked on the GPU at load, and GalleryScene.Dress
+         puts them on by name. Baking them in would have added about two and a half megabytes of PNG to a
+         300 KB asset for surfaces that are a line each.
 
          They are projected rather than unwrapped. This room is sixty boxes and cylinders swept out of a
          script and there is no unwrap in it worth painting into, so each material sets UvSource and a
@@ -462,10 +448,9 @@ public sealed class GalleryScene : DemoScene
     ///
     /// <b>Why none of this is in the .glb.</b> The file carries sixteen materials that are a colour and a
     /// roughness each, and it stays that way on purpose. Baking these maps into it would put about two and
-    /// a half megabytes of PNG into a 300 KB asset for surfaces that are arithmetic; generating them here
-    /// costs a few milliseconds once, adds nothing to the download, and leaves the numbers legible — the
-    /// oak's grain is a noise field with a low frequency along the board and a high one across it, and you
-    /// can read that in Room.cs rather than infer it from an image.
+    /// a half megabytes of PNG into a 300 KB asset for surfaces that are a line of recipe each; the library
+    /// bakes them on the GPU in a millisecond or two apiece, and they add nothing to the download — see
+    /// Room.cs.
     ///
     /// <b>Why every one of them is projected.</b> This room is sixty boxes and cylinders swept out of a
     /// Blender script; there is no unwrap in it worth painting into, and there is no reason there should
@@ -478,18 +463,18 @@ public sealed class GalleryScene : DemoScene
     /// <b>And why no occlusion maps.</b> Every backend samples the occlusion map with the mesh's own
     /// texture coordinates while the other three go through the projection, so an occlusion map here would
     /// be read with coordinates nothing else in the material is using. What these surfaces want occluded
-    /// is their joints and their weave, and that is multiplied into the base colour in Room.cs instead.
+    /// is their joints and their weave, and the library bakes that into the base colour instead.
     /// </summary>
     private static void Dress(GltfModel room)
     {
-        var plaster = Made.Plaster;
-        var stone = Made.Limestone;
-        var steel = Made.Brushed;
+        var plaster = Room.Plaster;
+        var stone = Room.Limestone;
+        var steel = Room.Brushed;
 
         // Floor and ceiling face one way each, so they take a planar source and one sample per map. The
         // walls do not — one material is on three walls facing two different axes — and neither does
         // anything with a curve or an edge on it, so those get the triplanar source and pay for three.
-        Wear(room, "Floor", Made.Oak, UvSource.PlanarY, 0.45f,
+        Wear(room, "Floor", Room.Oak, UvSource.PlanarY, 0.45f,
             tint: new Vector3(0.80f, 0.79f, 0.77f), detail: 0.30f, detailScale: 70f);
 
         Wear(room, "Ceiling", plaster, UvSource.PlanarY, 0.70f,
@@ -503,7 +488,7 @@ public sealed class GalleryScene : DemoScene
         Wear(room, "Trim", plaster, UvSource.Triplanar, 3.0f,
             tint: new Vector3(0.64f, 0.63f, 0.60f), roughness: 0.52f, detail: 0.18f, detailScale: 320f);
 
-        Wear(room, "Frame", Made.Walnut, UvSource.Triplanar, 6.0f,
+        Wear(room, "Frame", Room.Walnut, UvSource.Triplanar, 1.5f,
             tint: new Vector3(0.62f, 0.58f, 0.55f), roughness: 0.78f, detail: 0.24f, detailScale: 620f);
 
         Wear(room, "Mount", plaster, UvSource.Triplanar, 4.0f,
@@ -515,12 +500,12 @@ public sealed class GalleryScene : DemoScene
         Wear(room, "PlinthTop", stone, UvSource.Triplanar, 0.85f,
             tint: new Vector3(0.60f, 0.60f, 0.62f), roughness: 0.82f, detail: 0.22f, detailScale: 130f);
 
-        Wear(room, "Rug", Made.Wool, UvSource.PlanarY, 1.5f,
+        Wear(room, "Rug", Room.Wool, UvSource.PlanarY, 1.5f,
             tint: new Vector3(0.40f, 0.38f, 0.37f), detail: 0.30f, detailScale: 220f);
 
-        Wear(room, "Timber", Made.Walnut, UvSource.PlanarY, 1.0f, detail: 0.20f, detailScale: 150f);
+        Wear(room, "Timber", Room.Walnut, UvSource.PlanarY, 1.0f, detail: 0.20f, detailScale: 150f);
 
-        Wear(room, "Metal", steel, UvSource.Triplanar, 4.0f, metallic: 1f, detail: 0.30f, detailScale: 280f);
+        Wear(room, "Metal", steel, UvSource.Triplanar, 4.0f, detail: 0.30f, detailScale: 280f);
 
         // The two surfaces in the room that are light rather than lit: the spotlight lenses, and the seam
         // under the turntable's lip. Both are pushed over one so they clear the bloom threshold after the
@@ -560,11 +545,11 @@ public sealed class GalleryScene : DemoScene
         }
     }
 
-    /// <summary>One material, wearing one generated surface.</summary>
+    /// <summary>One material, wearing one recipe's maps.</summary>
     /// <param name="density">Repeats per metre. The same number means the same thing on every surface.</param>
     /// <param name="tint">
     /// Multiplied into the base-colour map. It is how one plaster is a wall, a ceiling and a skirting
-    /// board, and it is why the maps in Room.cs are held near white.
+    /// board, and it is why the recipes in Room.cs are held near grey.
     /// </param>
     /// <param name="roughness">
     /// Multiplied into the map's own roughness, so this can only make a surface smoother. That is the same
@@ -573,21 +558,17 @@ public sealed class GalleryScene : DemoScene
     /// </param>
     /// <param name="detail">How much of the scene's detail field this surface takes.</param>
     private static void Wear(
-        GltfModel model, string name, Room.Surface surface,
+        GltfModel model, string name, MaterialRecipe recipe,
         UvSource source, float density,
-        Vector3? tint = null, float roughness = 1f, float metallic = 0f,
+        Vector3? tint = null, float roughness = 1f,
         float detail = 0.25f, float detailScale = 90f)
     {
         if (model.Materials.Find(name) is not { } material)
             return;
 
-        material.BaseColorTexture = surface.BaseColor;
-        material.MetallicRoughnessTexture = surface.MetallicRoughness;
-        material.NormalTexture = surface.Normal;
-
+        Room.Apply(material, recipe);
         material.BaseColor = new Vector4(tint ?? Vector3.One, 1f);
         material.Roughness = roughness;
-        material.Metallic = metallic;
 
         material.UvSource = source;
 
@@ -617,11 +598,7 @@ public sealed class GalleryScene : DemoScene
         if (model.Materials.Find(name) is not { } material)
             return;
 
-        var iron = Made.Iron;
-
-        material.BaseColorTexture = iron.BaseColor;
-        material.MetallicRoughnessTexture = iron.MetallicRoughness;
-        material.NormalTexture = iron.Normal;
+        Room.Apply(material, Room.Iron);
 
         material.UvSource = UvSource.Triplanar;
         material.UvSpace = MappingSpace.Object;
@@ -856,4 +833,3 @@ public sealed class GalleryScene : DemoScene
     }
 }
 
-#endif

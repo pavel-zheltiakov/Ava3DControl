@@ -22,7 +22,6 @@ sealed class Program
         if (int.TryParse(Environment.GetEnvironmentVariable("AVA3D_CAPTURE_FRAME"), out var frame))
             FrameCapture.Frame = frame;
 
-#if !AVA3D_FROM_PACKAGE
         var renderSize = Environment.GetEnvironmentVariable("AVA3D_RENDER_SIZE")?.Split('x');
         if (renderSize is { Length: 2 } && int.TryParse(renderSize[0], out var renderWidth)
             && int.TryParse(renderSize[1], out var renderHeight) && renderWidth > 0 && renderHeight > 0)
@@ -30,12 +29,8 @@ sealed class Program
 
         // AVA3D_CAPTURE_SCALE=2 renders the frame at twice the display's scale, which is how a picture
         // bigger than this screen gets taken. Only useful with AVA3D_CAPTURE; harmless without it.
-        //
-        // Behind the switch because FrameCapture.Scale is newer than the published package, and this same
-        // file is compiled against that package in the public repository. See the csproj.
         if (double.TryParse(Environment.GetEnvironmentVariable("AVA3D_CAPTURE_SCALE"), out var scale) && scale > 0)
             FrameCapture.Scale = scale;
-#endif
 #pragma warning restore CS0618
 
         // AVA3D_WALK=1 checks every scripted camera in the film against the same solids the free walk is

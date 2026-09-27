@@ -19,7 +19,7 @@
 
     So the two are told apart. Code that needs an unreleased API goes behind !AVA3D_FROM_PACKAGE and comes
     back for free at the next release, when the API is in the package and the condition stops mattering.
-    Today that is exactly one thing: FrameCapture.Scale, which the site's banner is captured with.
+    Today nothing is: the demo uses only what 12.1.0-preview.16 has.
   -->
   <PropertyGroup Condition="'$(Ava3DFromPackage)' == 'true'">
     <DefineConstants>$(DefineConstants);AVA3D_FROM_PACKAGE</DefineConstants>

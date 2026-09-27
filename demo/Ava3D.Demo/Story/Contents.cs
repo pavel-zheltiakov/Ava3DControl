@@ -36,26 +36,18 @@ public sealed record ContentEntry(
 public static class Contents
 {
     /// <summary>
+    /// How much later everything after the lounge is because the hall of exhibits is in front of it. Every
+    /// cue below the lounge is written as its own second plus this, so the chapter's length is one number.
+    /// </summary>
+    private const float Hall = 62f;
+
+    /// <summary>
     /// Which features the film has reached, and when.
     ///
     /// Keyed by the scene's own type rather than by its title, because a title is prose and gets edited.
     /// The seconds are into the whole film, not into a chapter — see <see cref="Film.At"/>, which is what
     /// turns one back into the other.
     /// </summary>
-    /// <summary>
-    /// How much later everything after the lounge is because the hall of exhibits is in front of it.
-    ///
-    /// The chapter is guarded — its exhibits are rigs and a rig needs an API the published package has not
-    /// got — so in the build the public site makes, it is not there and nothing after it has moved. Every
-    /// cue below the lounge is written as its own second plus this, which is the only way one table can be
-    /// right about two films. Baking the sixty-two in was the first attempt and it put every cue in the
-    /// public demo a minute past the thing it names.
-    /// </summary>
-#if !AVA3D_FROM_PACKAGE
-    private const float Hall = 62f;
-#else
-    private const float Hall = 0f;
-#endif
 
     private static readonly Dictionary<Type, float> Filmed = new()
     {
@@ -101,11 +93,9 @@ public static class Contents
         // to. Numbered 4a rather than 5 so that inserting it renumbers nothing below — the cue seconds moved,
         // and every one of them is in this table, which is what the table is for. These three carry no
         // Hall of their own: they are inside the chapter Hall accounts for.
-#if !AVA3D_FROM_PACKAGE
         [typeof(AnimationScene)] = 223f,
         [typeof(GalleryScene)] = 238f,
         [typeof(RiggedScene)] = 250f,
-#endif
 
         // Chapter 5 — the pattern shop, which begins at two hundred and six and runs sixty-three. Four
         // exhibits, four stops, four cues, each a few seconds after he has stopped in front of one.

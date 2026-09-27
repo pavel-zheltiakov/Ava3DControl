@@ -146,7 +146,7 @@ public sealed class IndicatorsScene : DemoScene
 
         try
         {
-            (_, root, _detail) = BoardModel.Load();
+            (root, _detail) = BoardModel.Load();
             board = BoardData.Read();
         }
         catch (Exception e)

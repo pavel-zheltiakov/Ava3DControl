@@ -62,7 +62,11 @@ public partial class MainView : UserControl
     private TextBlock _restartQuestion = null!, _restartDetail = null!;
     private Button _restartYes = null!, _restartNo = null!;
     private Diagnostics _probe = null!;
-    private Codec _captionBand = null!;
+    /// <summary>
+    /// The caption band. A scene with a script says where you are in it here rather than in the notes,
+    /// which are laid out to be read and not to be glanced at. It is a layer on the view — see Codec.cs.
+    /// </summary>
+    private readonly Codec _captionBand = new();
     private StackPanel _stepPad = null!;
     private Border _stepForward = null!, _stepBack = null!;
 
@@ -124,7 +128,6 @@ public partial class MainView : UserControl
     /// </summary>
     private ScenePrebuilder? _prebuilder;
 
-#if !AVA3D_FROM_PACKAGE
     /// <summary>
     /// The device the prebuilder warms scenes through when one can be had without a window — see
     /// <see cref="SceneRenderer"/>. Made once, on the first prebuild, and kept for the view's lifetime
@@ -132,7 +135,6 @@ public partial class MainView : UserControl
     /// warming saves.
     /// </summary>
     private SceneRenderer? _offlineGpu;
-#endif
 
     /// <summary>
     /// The film recorder, when <c>AVA3D_FILM</c> asked for one, and null every other time the demo runs.
@@ -207,9 +209,7 @@ public partial class MainView : UserControl
     /// </summary>
     public void ResetRenderer()
     {
-#if !AVA3D_FROM_PACKAGE
         _view.ResetRenderer();
-#endif
     }
 
     /// <summary>
@@ -356,7 +356,6 @@ public partial class MainView : UserControl
         _restartYes = this.FindControl<Button>("RestartYes")!;
         _restartNo = this.FindControl<Button>("RestartNo")!;
         _probe = this.FindControl<Diagnostics>("Probe")!;
-        _captionBand = this.FindControl<Codec>("CaptionBand")!;
         _stepPad = this.FindControl<StackPanel>("StepPad")!;
         _stepForward = this.FindControl<Border>("StepForward")!;
         _stepBack = this.FindControl<Border>("StepBack")!;
@@ -532,10 +531,8 @@ public partial class MainView : UserControl
 
             // This view is the whole application's content on every head here, so its detachment is the
             // application's exit; the GPU device made for warming goes down with it.
-#if !AVA3D_FROM_PACKAGE
             _offlineGpu?.Dispose();
             _offlineGpu = null;
-#endif
         };
 
         // Once warm, say what happened. This is how the browser, Android and iOS heads get verified.
@@ -1112,16 +1109,12 @@ public partial class MainView : UserControl
 
         var constrained = OperatingSystem.IsBrowser() || OperatingSystem.IsAndroid() || OperatingSystem.IsIOS();
 
-#if !AVA3D_FROM_PACKAGE
         // A GPU of its own for the thumbnails is worth having on a desktop with a window. It is not worth a
         // device and a render thread per shell in the headless test host, where the thumbnails are never
         // looked at and the extra load made a timing test read stale counters.
         if (!constrained && Application.Current?.ApplicationLifetime is Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime)
             _offlineGpu ??= SceneRenderer.Create();
         _prebuilder = new ScenePrebuilder(DemoCatalog.Scenes, constrained ? 2 : DemoCatalog.Scenes.Count, _offlineGpu);
-#else
-        _prebuilder = new ScenePrebuilder(DemoCatalog.Scenes, constrained ? 2 : DemoCatalog.Scenes.Count);
-#endif
         _prebuilder.Focus(Math.Max(_wanted, 0));
 
         // Raised on the prebuilder's thread. The scene is only put on screen if it is still the one wanted
@@ -1225,6 +1218,9 @@ public partial class MainView : UserControl
         _current.Overlay(_hud);
         _view.Layers.Clear();
         _current.Layers(_view.Layers);
+
+        // The caption goes back on last, so it is over whatever the scene painted.
+        _view.Layers.Add(_captionBand);
 
         // The clock restarts on the next frame rather than now: `now` is the compositor's reading and
         // there is no honest way to take one from here.
@@ -1644,10 +1640,11 @@ public partial class MainView : UserControl
 
         // And the caption gets out of their way. Both live at the bottom of the window and both are pinned
         // to it, so the two circles landed on top of the last word of every line the film says — which is
-        // the one moment in the demo where the caption is an instruction about those very buttons. The band
-        // is stretched, so the fix is to stop stretching it that far: a hundred and fifty is the pad's own
-        // width plus its margin, taken back only while the pad is up.
-        _captionBand.Margin = wanted ? new Thickness(0, 0, 150, 14) : new Thickness(0, 0, 0, 14);
+        // the one moment in the demo where the caption is an instruction about those very buttons. So the band
+        // keeps clear of the right-hand hundred and fifty, the pad's own width plus its margin, while the pad
+        // is up.
+        _captionBand.Inset = wanted ? 150 : 0;
+        _captionBand.Invalidate();
 
         _walking.Clear();
         _keys = Vector2.Zero;

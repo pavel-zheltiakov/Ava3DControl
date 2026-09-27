@@ -358,11 +358,8 @@ public sealed class FogScene : DemoScene
 
         // Past FogEnd a surface is the fog's colour exactly, which is the background's — drawing it changes no
         // pixel. So nothing is drawn past it, and in the thick of the mist that is most of the forest.
-#if !AVA3D_FROM_PACKAGE
-        // Newer than the published package this file is also built against; there, the forest draws in full.
         foreach (var (node, farthest, reach) in _distant)
             node.MaxDrawDistance = MathF.Min(farthest, scene.FogEnd + reach);
-#endif
         _sun.Intensity = 0.3f + lift * 0.9f;
         _sky.SkyColor = Vector3.Lerp(new Vector3(0.42f, 0.47f, 0.50f), new Vector3(0.55f, 0.58f, 0.58f), lift);
 
@@ -839,11 +836,9 @@ public sealed class FogScene : DemoScene
         if (node is not MeshNode mesh)
             return node;
 
-#if !AVA3D_FROM_PACKAGE
         foreach (var (distance, name) in levels)
             if (model.Root.Find<MeshNode>(name) is { Mesh: { } lighter })
                 mesh.LevelsOfDetail.Add(new LevelOfDetail(distance, lighter));
-#endif
 
         // How far past FogEnd a copy's centre can be while some of it is still nearer than FogEnd: its radius,
         // with room for the largest scale the scatter gives.

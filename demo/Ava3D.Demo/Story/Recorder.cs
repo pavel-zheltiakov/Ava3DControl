@@ -224,11 +224,9 @@ internal sealed class Recorder
         _captions.Add($"{_index}\t{Second:0.###}\t{caption?.Replace('\t', ' ') ?? ""}");
         _waiting = true;
 
-#if !AVA3D_FROM_PACKAGE
         var path = Path.Combine(_directory, $"frame-{_index:000000}.png");
         if (camera is null) FrameCapture.Next(path);
         else FrameCapture.Next(path, camera);
-#endif
     }
 
     /// <summary>Writes the captions beside the frames and says what was recorded.</summary>

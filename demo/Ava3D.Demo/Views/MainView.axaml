@@ -286,16 +286,6 @@
                 </StackPanel>
 
                 <!--
-                    The caption band. A scene with a script says where you are in it here rather than in the
-                    notes, which are laid out to be read and not to be glanced at. It draws itself — see
-                    Codec.cs — because a subtitle that looks like a tooltip belongs to the demo shell, and
-                    this one is supposed to belong to the ship.
-                -->
-                <views:Codec x:Name="CaptionBand"
-                             VerticalAlignment="Bottom" HorizontalAlignment="Stretch"
-                             Height="150" Margin="0,0,0,14" />
-
-                <!--
                     The two steps, shown only while a scene has handed the viewer the controls.
 
                     They exist for the heads with no keyboard. WASD is the right way to walk a ship and it is

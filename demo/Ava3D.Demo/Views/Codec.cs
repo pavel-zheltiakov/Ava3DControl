@@ -1,7 +1,6 @@
 using System;
 using Avalonia;
-using Avalonia.Controls;
-using Avalonia.Media;
+using SkiaSharp;
 
 namespace Ava3D.Demo.Views;
 
@@ -20,8 +19,13 @@ namespace Ava3D.Demo.Views;
 /// its own, no wall clock sampled inside a callback, nothing that can drift against what is being drawn.
 /// A caption that flickers on its own schedule while the picture moves on another is a caption you
 /// notice.
+///
+/// It is a layer on the view rather than a control over it: the view paints it after the 3D frame, in the
+/// same pass, so a caption over a heavy scene cannot hold the window still, and a frame capture or a film
+/// recording has the caption in it. What to show is decided on the UI thread in <see cref="Tick"/> and
+/// drawn on the render thread from the <see cref="Frame"/> that copies it out.
 /// </summary>
-internal sealed class Codec : Control
+internal sealed class Codec : Ava3DLayer<Codec.Frame>
 {
     /// <summary>Cap height of the face, in device-independent pixels, when there is room for it.</summary>
     private const double CapHeight = 26;
@@ -54,6 +58,9 @@ internal sealed class Codec : Control
     /// </summary>
     private const double TearRate = 1.6, TearChance = 0.11, TearWidth = 6, TearHold = 0.34;
 
+    /// <summary>What one drawing of the panel needs, copied out on the UI thread.</summary>
+    internal sealed record Frame(string Shown, bool Wanted, double Clock, double Arrived, double Left, double Inset);
+
     private string? _wanted;
     private string _shown = string.Empty;
 
@@ -61,18 +68,20 @@ internal sealed class Codec : Control
     private double _arrived = double.NegativeInfinity;
     private double _left = double.NegativeInfinity;
 
+    // The text's paths, built on the render thread and kept while the caption and its size stay the same.
     private string[] _lines = [];
-    private Geometry[] _drawn = [];
-    private double[] _widths = [];
-    private double _widest;
+    private SKPath[] _drawn = [];
+    private float[] _widths = [];
+    private float _widest;
 
     private string _builtFor = string.Empty;
-    private double _builtAt;
+    private float _builtAt;
 
-    public Codec()
-    {
-        IsHitTestVisible = false;
-    }
+    /// <summary>
+    /// How much of the view's right-hand side to keep clear, in device-independent pixels: the step pad's
+    /// width while it is up — see MainView.
+    /// </summary>
+    public double Inset { get; set; }
 
     /// <summary>
     /// Advances the panel to <paramref name="seconds"/> and tells it what the scene wants shown.
@@ -104,10 +113,9 @@ internal sealed class Codec : Control
         if (_wanted == null && seconds - _left > FadeOut)
             return;
 
-        InvalidateVisual();
+        Invalidate();
     }
 
-    /// <summary>Clears the panel outright, for a scene change. No fade — the picture is cutting anyway.</summary>
     public void Reset()
     {
         _wanted = null;
@@ -115,44 +123,49 @@ internal sealed class Codec : Control
         _arrived = double.NegativeInfinity;
         _left = double.NegativeInfinity;
 
-        InvalidateVisual();
+        Invalidate();
     }
 
-    public override void Render(DrawingContext context)
-    {
-        var fade = _wanted != null
-            ? Ease(Math.Clamp((_clock - _arrived) / FadeIn, 0, 1))
-            : 1 - Ease(Math.Clamp((_clock - _left) / FadeOut, 0, 1));
+    protected override Frame Capture() => new(_shown, _wanted != null, _clock, _arrived, _left, Inset);
 
-        if (fade <= 0.004 || _shown.Length == 0)
+    protected override void Draw(SKCanvas canvas, Frame frame, Size size)
+    {
+        var fade = frame.Wanted
+            ? Ease(Math.Clamp((frame.Clock - frame.Arrived) / FadeIn, 0, 1))
+            : 1 - Ease(Math.Clamp((frame.Clock - frame.Left) / FadeOut, 0, 1));
+
+        if (fade <= 0.004 || frame.Shown.Length == 0)
             return;
+
+        var width = size.Width - frame.Inset;
 
         // Wide captions break, then shrink. A phone in portrait is 390 points across and one of these
         // lines is thirty-nine characters: shrinking alone would put it on screen at a seven-pixel cap
         // height, which is on screen in the sense that a barcode is. Two lines first, then whatever
         // shrink is still needed after that.
-        var room = Math.Max(120, Bounds.Width - 40 - PadX * 2);
-        var lines = Glyphs.Measure(_shown, CapHeight) <= room ? [_shown] : Break(_shown);
+        var room = Math.Max(120, width - 40 - PadX * 2);
+        var lines = Glyphs.Measure(frame.Shown, CapHeight) <= room ? [frame.Shown] : Break(frame.Shown);
         var widest = 1.0;
 
         foreach (var line in lines)
             widest = Math.Max(widest, Glyphs.Measure(line, CapHeight));
 
-        var size = Math.Min(CapHeight, CapHeight * room / widest);
+        var textSize = (float)Math.Min(CapHeight, CapHeight * room / widest);
 
-        Text(lines, size);
+        Text(frame.Shown, lines, textSize);
 
-        var height = PadY * 2 + _lines.Length * size + (_lines.Length - 1) * size * 0.62;
+        var height = (float)(PadY * 2 + _lines.Length * textSize + (_lines.Length - 1) * textSize * 0.62);
 
-        var panel = new Rect(
-            (Bounds.Width - (_widest + PadX * 2)) * 0.5,
-            Bounds.Height - height - 10,
-            _widest + PadX * 2,
+        // Fourteen above the view's foot, where the band used to be pinned, and ten more inside it.
+        var panel = SKRect.Create(
+            (float)((width - (_widest + PadX * 2)) * 0.5),
+            (float)size.Height - 14 - height - 10,
+            (float)(_widest + PadX * 2),
             height);
 
         // The panel rises the last few pixels into place as it arrives, which is the whole difference
         // between a thing that appeared and a thing that was switched on.
-        var lift = (1 - fade) * 12;
+        var lift = (float)((1 - fade) * 12);
 
         // The signal. A tear every so often, chosen from the clock rather than from a random source so
         // that two runs of the film glitch on the same frames — which matters, because the same film is
@@ -162,8 +175,8 @@ internal sealed class Codec : Control
         // step is what a real display does and it is also a jump in the middle of a word: the eye is
         // tracking the line, and there is nothing to track through a discontinuity. Half a second of
         // sine covers the same ground and can be read straight through.
-        var slot = Math.Floor(_clock * TearRate);
-        var into = _clock * TearRate - slot;
+        var slot = Math.Floor(frame.Clock * TearRate);
+        var into = frame.Clock * TearRate - slot;
         var torn = Noise(slot) < TearChance && into < TearHold;
         var tear = torn
             ? (Noise(slot + 91) - 0.5) * TearWidth * Math.Sin(into / TearHold * Math.PI)
@@ -173,134 +186,111 @@ internal sealed class Codec : Control
         // that goes with a tear rides on the tear's own strength rather than on the fact of it, so the
         // panel dims into the fault and comes back out of it instead of blinking.
         var glitch = Math.Abs(tear) / (TearWidth / 2);
-        var lamp = fade * (0.93 + 0.07 * Math.Sin(_clock * 31) - 0.16 * glitch);
+        var lamp = fade * (0.93 + 0.07 * Math.Sin(frame.Clock * 31) - 0.16 * glitch);
 
-        using var _ = context.PushTransform(Matrix.CreateTranslation(0, lift));
+        canvas.Save();
+        canvas.Translate(0, lift);
 
-        Frame(context, panel, lamp);
-        Scanlines(context, panel, lamp);
-        Sweep(context, panel, lamp);
-        Caption(context, panel, size, lamp, tear);
+        Plate(canvas, panel, lamp);
+        Scanlines(canvas, panel, lamp, frame.Clock);
+        Sweep(canvas, panel, lamp, frame.Clock);
+        Caption(canvas, panel, textSize, lamp, (float)tear, frame);
+
+        canvas.Restore();
     }
 
-    /// <summary>The plate itself: a cut-cornered body, its border, and the brackets outside it.</summary>
-    private void Frame(DrawingContext context, Rect panel, double lamp)
+    private static void Plate(SKCanvas canvas, SKRect panel, double lamp)
     {
-        var cut = Math.Min(panel.Height * 0.34, 22);
-        var body = new StreamGeometry();
+        using var body = Cut(panel, Math.Min(panel.Height * 0.34f, 22));
 
-        using (var pen = body.Open())
+        using var fill = new SKPaint
         {
-            pen.BeginFigure(new Point(panel.Left + cut, panel.Top), isFilled: true);
-            pen.LineTo(new Point(panel.Right - cut, panel.Top));
-            pen.LineTo(new Point(panel.Right, panel.Top + cut));
-            pen.LineTo(new Point(panel.Right, panel.Bottom - cut));
-            pen.LineTo(new Point(panel.Right - cut, panel.Bottom));
-            pen.LineTo(new Point(panel.Left + cut, panel.Bottom));
-            pen.LineTo(new Point(panel.Left, panel.Bottom - cut));
-            pen.LineTo(new Point(panel.Left, panel.Top + cut));
-            pen.EndFigure(isClosed: true);
-        }
-
-        var fill = new LinearGradientBrush
-        {
-            StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
-            EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
-            GradientStops =
-            {
-                new GradientStop(Shade(0x3A, 0x2C6BA8, lamp), 0),
-                new GradientStop(Shade(0x86, 0x0B1B34, lamp), 0.55),
-                new GradientStop(Shade(0xB4, 0x06101F, lamp), 1)
-            }
+            IsAntialias = true,
+            Shader = SKShader.CreateLinearGradient(
+                new SKPoint(0, panel.Top), new SKPoint(0, panel.Bottom),
+                [Shade(0x3A, 0x2C6BA8, lamp), Shade(0x86, 0x0B1B34, lamp), Shade(0xB4, 0x06101F, lamp)],
+                [0f, 0.55f, 1f], SKShaderTileMode.Clamp)
         };
 
-        context.DrawGeometry(fill, new Pen(new SolidColorBrush(Shade(0xD8, 0x8FE3FF, lamp)), 1.4), body);
+        canvas.DrawPath(body, fill);
+        using (var edge = Line(Shade(0xD8, 0x8FE3FF, lamp), 1.4f))
+            canvas.DrawPath(body, edge);
 
         // A second line inside the first. Two lines a couple of pixels apart is the cheapest thing that
-        // says "instrument" rather than "box", and it costs one more geometry.
-        var inner = panel.Deflate(new Thickness(5, 4));
-        var lip = new StreamGeometry();
-
-        using (var pen = lip.Open())
-        {
-            var c = Math.Min(inner.Height * 0.34, 18);
-            pen.BeginFigure(new Point(inner.Left + c, inner.Top), isFilled: false);
-            pen.LineTo(new Point(inner.Right - c, inner.Top));
-            pen.LineTo(new Point(inner.Right, inner.Top + c));
-            pen.LineTo(new Point(inner.Right, inner.Bottom - c));
-            pen.LineTo(new Point(inner.Right - c, inner.Bottom));
-            pen.LineTo(new Point(inner.Left + c, inner.Bottom));
-            pen.LineTo(new Point(inner.Left, inner.Bottom - c));
-            pen.LineTo(new Point(inner.Left, inner.Top + c));
-            pen.EndFigure(isClosed: true);
-        }
-
-        context.DrawGeometry(null, new Pen(new SolidColorBrush(Shade(0x50, 0x6FC8F0, lamp)), 1), lip);
+        // says "instrument" rather than "box", and it costs one more path.
+        var inner = SKRect.Inflate(panel, -5, -4);
+        using var lip = Cut(inner, Math.Min(inner.Height * 0.34f, 18));
+        using (var line = Line(Shade(0x50, 0x6FC8F0, lamp), 1))
+            canvas.DrawPath(lip, line);
 
         // Corner brackets, standing off the plate. They are the detail that reads at a glance as a
         // targeting frame, and they are four L-shapes.
-        var mark = new Pen(new SolidColorBrush(Shade(0xE6, 0xBEF2FF, lamp)), 2);
-        var arm = Math.Min(panel.Height * 0.42, 18);
+        using var mark = Line(Shade(0xE6, 0xBEF2FF, lamp), 2);
+        var arm = Math.Min(panel.Height * 0.42f, 18);
 
-        foreach (var (x, sx) in new[] { (panel.Left - 7, 1.0), (panel.Right + 7, -1.0) })
-        foreach (var (y, sy) in new[] { (panel.Top - 6, 1.0), (panel.Bottom + 6, -1.0) })
+        foreach (var (x, sx) in new[] { (panel.Left - 7, 1f), (panel.Right + 7, -1f) })
+        foreach (var (y, sy) in new[] { (panel.Top - 6, 1f), (panel.Bottom + 6, -1f) })
         {
-            context.DrawLine(mark, new Point(x, y), new Point(x + arm * sx, y));
-            context.DrawLine(mark, new Point(x, y), new Point(x, y + arm * sy));
+            canvas.DrawLine(x, y, x + arm * sx, y, mark);
+            canvas.DrawLine(x, y, x, y + arm * sy, mark);
         }
     }
 
-    /// <summary>
-    /// The scanlines: dark, one pixel, every third one, and scrolling.
-    ///
-    /// Scrolling matters more than the lines do. Static ones read as a texture over the panel; ones that
-    /// crawl read as a raster being refreshed, which is the thing actually being suggested.
-    /// </summary>
-    private void Scanlines(DrawingContext context, Rect panel, double lamp)
+    /// <summary>A rectangle with its four corners cut off at 45°.</summary>
+    private static SKPath Cut(SKRect r, float cut)
     {
-        using var _ = context.PushClip(panel);
+        var path = new SKPath();
+        path.MoveTo(r.Left + cut, r.Top);
+        path.LineTo(r.Right - cut, r.Top);
+        path.LineTo(r.Right, r.Top + cut);
+        path.LineTo(r.Right, r.Bottom - cut);
+        path.LineTo(r.Right - cut, r.Bottom);
+        path.LineTo(r.Left + cut, r.Bottom);
+        path.LineTo(r.Left, r.Bottom - cut);
+        path.LineTo(r.Left, r.Top + cut);
+        path.Close();
+        return path;
+    }
 
-        var line = new Pen(new SolidColorBrush(Shade(0x38, 0x000814, lamp)), 1);
-        var drift = _clock * 9 % 3;
+    private static void Scanlines(SKCanvas canvas, SKRect panel, double lamp, double clock)
+    {
+        canvas.Save();
+        canvas.ClipRect(panel);
+
+        using var line = Line(Shade(0x38, 0x000814, lamp), 1);
+        var drift = (float)(clock * 9 % 3);
 
         for (var y = panel.Top - 3 + drift; y < panel.Bottom; y += 3)
-            context.DrawLine(line, new Point(panel.Left, y), new Point(panel.Right, y));
+            canvas.DrawLine(panel.Left, y, panel.Right, y, line);
+
+        canvas.Restore();
     }
 
-    /// <summary>A bright band crossing the plate every couple of seconds — the refresh going past.</summary>
-    private void Sweep(DrawingContext context, Rect panel, double lamp)
+    private static void Sweep(SKCanvas canvas, SKRect panel, double lamp, double clock)
     {
-        var phase = _clock / 2.4 % 1;
-        var band = new Rect(panel.X, panel.Top - 24 + phase * (panel.Height + 48), panel.Width, 24);
+        var phase = (float)(clock / 2.4 % 1);
+        var band = SKRect.Create(panel.Left, panel.Top - 24 + phase * (panel.Height + 48), panel.Width, 24);
 
-        using var _ = context.PushClip(panel);
+        canvas.Save();
+        canvas.ClipRect(panel);
 
-        context.DrawRectangle(new LinearGradientBrush
+        using var glow = new SKPaint
         {
-            StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
-            EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
-            GradientStops =
-            {
-                new GradientStop(Shade(0x00, 0x9BE7FF, lamp), 0),
-                new GradientStop(Shade(0x26, 0x9BE7FF, lamp), 0.5),
-                new GradientStop(Shade(0x00, 0x9BE7FF, lamp), 1)
-            }
-        }, null, band);
+            Shader = SKShader.CreateLinearGradient(
+                new SKPoint(0, band.Top), new SKPoint(0, band.Bottom),
+                [Shade(0x00, 0x9BE7FF, lamp), Shade(0x26, 0x9BE7FF, lamp), Shade(0x00, 0x9BE7FF, lamp)],
+                [0f, 0.5f, 1f], SKShaderTileMode.Clamp)
+        };
+        canvas.DrawRect(band, glow);
+
+        canvas.Restore();
     }
 
-    /// <summary>
-    /// The words: a glow pass, a colour fringe, the strokes themselves, and the caret that draws them.
-    ///
-    /// The fringe is the part that sells the tear. A display that has lost sync does not simply shift
-    /// its picture, it separates the channels doing it, so the red goes one way and the blue the other —
-    /// two extra passes of the same geometry at a couple of pixels' offset, and only while the tear is
-    /// running.
-    /// </summary>
-    private void Caption(DrawingContext context, Rect panel, double size, double lamp, double tear)
+    private void Caption(SKCanvas canvas, SKRect panel, float size, double lamp, float tear, Frame frame)
     {
         // The scan runs through the whole caption rather than through each line, so a two-line caption
         // finishes its first line before it starts its second, the way a terminal would.
-        var total = 0.0;
+        var total = 0f;
         foreach (var width in _widths)
             total += width;
 
@@ -316,15 +306,15 @@ internal sealed class Codec : Control
         // sub-pixel of arithmetic and it is three pixels of bright blue on the screen — which is what makes
         // this class of bug worth naming rather than nudging with an epsilon. Sixteen per cent of two-line
         // captions did it, and none of the one-line ones, because a sum of one term is exact.
-        var scanning = _wanted != null && _clock - _arrived < Reveal;
-        var scanned = total * (scanning ? Math.Clamp((_clock - _arrived) / Reveal, 0, 1) : 1);
+        var scanning = frame.Wanted && frame.Clock - frame.Arrived < Reveal;
+        var scanned = total * (scanning ? (float)Math.Clamp((frame.Clock - frame.Arrived) / Reveal, 0, 1) : 1);
 
-        var glow = new Pen(new SolidColorBrush(Shade(0x3C, 0x54C8F5, lamp)), 6.5,
-            lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
-        var stroke = new Pen(new SolidColorBrush(Shade(0xFF, 0xE9FBFF, lamp)), 2.4,
-            lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
-        var caret = new SolidColorBrush(Shade(0xE0, 0xBFF4FF, lamp));
-        var fringe = Math.Abs(tear) * 0.9;
+        using var glow = Line(Shade(0x3C, 0x54C8F5, lamp), 6.5f);
+        using var stroke = Line(Shade(0xFF, 0xE9FBFF, lamp), 2.4f);
+        using var red = Line(Shade(0x7A, 0xFF3B4E, lamp), 2.2f);
+        using var cyan = Line(Shade(0x7A, 0x36F0FF, lamp), 2.2f);
+        using var caret = new SKPaint { Color = Shade(0xE0, 0xBFF4FF, lamp) };
+        var fringe = Math.Abs(tear) * 0.9f;
 
         for (var i = 0; i < _drawn.Length; i++)
         {
@@ -336,70 +326,71 @@ internal sealed class Codec : Control
 
             // Lines are centred on each other, not ragged: a two-line caption in a panel cut to the
             // wider of them looks wrong hung on the left.
-            var left = panel.Left + (panel.Width - _widths[i]) * 0.5;
-            var top = panel.Top + PadY + i * size * 1.62;
+            var left = panel.Left + (panel.Width - _widths[i]) * 0.5f;
+            var top = panel.Top + (float)PadY + i * size * 1.62f;
 
-            using var clip = context.PushClip(
-                new Rect(left - 4, top - size, shown + 8, size * 2.4));
-            using var place = context.PushTransform(Matrix.CreateTranslation(left + tear, top));
+            canvas.Save();
+            canvas.ClipRect(SKRect.Create(left - 4, top - size, shown + 8, size * 2.4f));
+            canvas.Translate(left + tear, top);
 
-            // Wide and dim under narrow and bright: a glow without a blur, which is not available here
-            // and would cost a surface if it were.
-            context.DrawGeometry(null, glow, _drawn[i]);
+            // Wide and dim under narrow and bright: a glow without a blur, which a blur filter could do
+            // and a stroke does for nothing.
+            canvas.DrawPath(_drawn[i], glow);
 
             // The fringe separates as far as the tear has moved, so the channels come apart with it
             // and close up again behind it. Fixed offsets under a tear that now swells would appear
             // at their full separation on the tear's first frame, which is the snap taken out above.
-            if (fringe > 0.05)
+            if (fringe > 0.05f)
             {
-                using (context.PushTransform(Matrix.CreateTranslation(-fringe, 0)))
-                    context.DrawGeometry(null, new Pen(
-                        new SolidColorBrush(Shade(0x7A, 0xFF3B4E, lamp)), 2.2,
-                        lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round), _drawn[i]);
-
-                using (context.PushTransform(Matrix.CreateTranslation(fringe, 0)))
-                    context.DrawGeometry(null, new Pen(
-                        new SolidColorBrush(Shade(0x7A, 0x36F0FF, lamp)), 2.2,
-                        lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round), _drawn[i]);
+                canvas.Translate(-fringe, 0);
+                canvas.DrawPath(_drawn[i], red);
+                canvas.Translate(fringe * 2, 0);
+                canvas.DrawPath(_drawn[i], cyan);
+                canvas.Translate(-fringe, 0);
             }
 
-            context.DrawGeometry(null, stroke, _drawn[i]);
+            canvas.DrawPath(_drawn[i], stroke);
 
             if (scanning && shown < _widths[i])
-                context.DrawRectangle(caret, null, new Rect(shown, -3, 3, size + 6));
+                canvas.DrawRect(SKRect.Create(shown, -3, 3, size + 6), caret);
+
+            canvas.Restore();
         }
     }
 
-    /// <summary>Rebuilds the glyph geometry, but only when the words or the size have actually changed.</summary>
-    private void Text(string[] lines, double size)
+    private void Text(string shown, string[] lines, float size)
     {
-        if (_drawn.Length == lines.Length && _builtFor == _shown && Math.Abs(_builtAt - size) < 0.01)
+        if (_drawn.Length == lines.Length && _builtFor == shown && Math.Abs(_builtAt - size) < 0.01f)
             return;
 
+        foreach (var old in _drawn)
+            old.Dispose();
+
         _lines = lines;
-        _drawn = new Geometry[lines.Length];
-        _widths = new double[lines.Length];
+        _drawn = new SKPath[lines.Length];
+        _widths = new float[lines.Length];
         _widest = 1;
 
         for (var i = 0; i < lines.Length; i++)
         {
-            (_drawn[i], _widths[i]) = Glyphs.Build(lines[i], size, new Point(0, 0));
+            (_drawn[i], _widths[i]) = Glyphs.Build(lines[i], size);
             _widest = Math.Max(_widest, _widths[i]);
         }
 
-        _builtFor = _shown;
+        _builtFor = shown;
         _builtAt = size;
     }
 
-    /// <summary>
-    /// Splits a caption in two, at a full stop if there is one and otherwise at the space nearest the
-    /// middle.
-    ///
-    /// Nearest the middle rather than at the last space that fits, which is what a text layout engine
-    /// would do: these are one or two short sentences, and balancing them reads better than filling the
-    /// first line and orphaning two words onto the second. Preferring a full stop is what turns
-    /// "Ashfall, nightside. Relay / Nine, 04:12 station time." into the break a person would have made.
-    /// </summary>
+    private static SKPaint Line(SKColor colour, float width) => new()
+    {
+        Color = colour,
+        IsAntialias = true,
+        Style = SKPaintStyle.Stroke,
+        StrokeWidth = width,
+        StrokeCap = SKStrokeCap.Round,
+        StrokeJoin = SKStrokeJoin.Round
+    };
+
     private static string[] Break(string text)
     {
         var middle = text.Length / 2;
@@ -433,9 +424,9 @@ internal sealed class Codec : Control
     }
 
     /// <summary>A colour with its alpha scaled by how bright the panel is at the moment.</summary>
-    private static Color Shade(byte alpha, uint rgb, double lamp) => Color.FromArgb(
-        (byte)Math.Clamp(alpha * lamp, 0, 255),
-        (byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb);
+    private static SKColor Shade(byte alpha, uint rgb, double lamp) => new(
+        (byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb,
+        (byte)Math.Clamp(alpha * lamp, 0, 255));
 
     private static double Ease(double t) => t * t * (3 - 2 * t);
 

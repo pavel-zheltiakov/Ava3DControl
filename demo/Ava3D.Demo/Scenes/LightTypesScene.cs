@@ -147,13 +147,13 @@ public sealed class LightTypesScene : DemoScene
     {
         var root = new Node { Name = "light types" };
 
-        var plaster = Room.Plaster();
-        var oak = Room.Oak();
-        var stone = Room.Limestone();
+        var plaster = Room.Plaster;
+        var oak = Room.Oak;
+        var stone = Room.Limestone;
 
-        var walls = Projected(plaster, new Vector3(0.80f, 0.79f, 0.76f), UvSource.Triplanar, 0.6f, 1f);
-        var floor = Projected(oak, new Vector3(0.85f), UvSource.PlanarY, 0.45f, 1f);
-        var plinth = Projected(stone, new Vector3(0.90f), UvSource.Triplanar, 0.85f, 1f);
+        var walls = Room.Laid(plaster, new Vector3(0.80f, 0.79f, 0.76f), UvSource.Triplanar, 0.6f, 1f);
+        var floor = Room.Laid(oak, new Vector3(0.85f), UvSource.PlanarY, 0.45f, 1f);
+        var plinth = Room.Laid(stone, new Vector3(0.90f), UvSource.Triplanar, 0.85f, 1f);
         var lintel = new Material { BaseColor = new Vector4(0.07f, 0.07f, 0.08f, 1f), Roughness = 0.8f };
 
         var width = BayWidth * 3f + Wall;
@@ -433,18 +433,6 @@ public sealed class LightTypesScene : DemoScene
         Position = at
     };
 
-    private static Material Projected(Room.Surface surface, Vector3 tint, UvSource source, float density, float roughness) => new()
-    {
-        BaseColorTexture = surface.BaseColor,
-        MetallicRoughnessTexture = surface.MetallicRoughness,
-        NormalTexture = surface.Normal,
-        BaseColor = new Vector4(tint, 1f),
-        Roughness = roughness,
-        UvSource = source,
-        UvSpace = MappingSpace.World,
-        UvDensity = density,
-        UvSharpness = 6f
-    };
 
     // ---- the bust ----
 

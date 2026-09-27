@@ -1,13 +1,3 @@
-// The whole scene is newer than the published package: Animator, MorphShapes, MeshNode.Skin and
-// Mesh.Skinning all arrived with skeletal animation and none of them exist in 12.1.0-preview.11. The
-// public repository builds this same source against that package, so without this guard the site's demo
-// does not compile at all — see the long comment in Ava3D.Demo.Desktop.csproj for why the two builds are
-// told apart this way, and DemoCatalog for the matching guard on the entry.
-//
-// It comes back on its own at the next release, when the package has the API and the condition stops
-// meaning anything.
-#if !AVA3D_FROM_PACKAGE
-
 using System.Numerics;
 using Avalonia.Media;
 
@@ -468,4 +458,3 @@ public sealed class RiggedScene : DemoScene
     public override TimeSpan TourDuration => TimeSpan.FromSeconds(20);
 }
 
-#endif

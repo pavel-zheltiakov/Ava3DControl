@@ -1,4 +1,8 @@
 using System.Numerics;
+using Ava3D.Materials;
+// Two of the library's classes share a name with something of the demo's own.
+using FabricRecipe = Ava3D.Materials.Fabric;
+using PlasticRecipe = Ava3D.Materials.Plastic;
 
 namespace Ava3D.Demo.Story;
 
@@ -81,6 +85,77 @@ internal static class Finish
     private const int Fine = 128;
     private const int Detailed = 192;
 
+    // ---- the maps: recipes from the material library ----------------------------------------------------
+    //
+    // Most map sets here are recipes, held near white or grey so that a material's own base colour tints
+    // them — which is how one tile is every room's floor at every grade, and one brushed finish is the
+    // steel, the gold and the brass. Each bakes to one image of whatever pitch its mesh is mapped at (see
+    // Pitch, Close and Snug), so the numbers that matter are per image: two tiles, eight boards. The
+    // plaster, the panelling, the tower's masonry and its flags are still drawn here: the library has no
+    // stipple as fine as a trowelled wall, its plates are riveted closer than a furnished room wants, and
+    // its blocks are all one length.
+
+    private static readonly Ceramic TileMaps = new()
+    {
+        Name = "tile", Colour = new(0.95f), Grout = new(0.5f), Glaze = CeramicGlaze.Matte, Tiles = 2, Seed = 5
+    };
+
+    private static readonly PlasticRecipe CompositeMaps = PlasticRecipe.Fibreglass with { Name = "composite", Colour = new(0.98f), Roughness = 0.42f, Seed = 9 };
+
+    private static readonly PlasticRecipe PouredMaps = PlasticRecipe.Acrylic with { Name = "poured", Colour = new(0.98f), Roughness = 0.24f, Seed = 11 };
+
+    private static readonly Metal BrushedMaps = Metal.StainlessSteel with { Name = "brushed", Reflectance = new(0.97f), Roughness = 0.24f, Seed = 13 };
+
+    private static readonly Wood BoardMaps = Wood.Oak with
+    {
+        Name = "boards", Light = new(0.95f, 0.86f, 0.74f), Dark = new(0.62f, 0.55f, 0.47f), Planks = 8, Seed = 15
+    };
+
+    private static readonly Wood WoodMaps = Wood.Walnut with
+    {
+        Name = "wood", Light = new(1f, 0.88f, 0.70f), Dark = new(0.66f, 0.58f, 0.46f), Planks = 0, Grain = 40f, Seed = 17
+    };
+
+    private static readonly Leather HideMaps = Leather.Aniline with
+    {
+        Name = "hide", Colour = new(0.95f, 0.92f, 0.90f), Grain = 140f, Creases = 0.1f, Seed = 19
+    };
+
+    private static readonly PlasticRecipe PlasticMaps = PlasticRecipe.Abs with { Name = "plastic", Colour = new(1f), Roughness = 0.27f, Seed = 21 };
+
+    private static readonly FabricRecipe WeaveMaps = FabricRecipe.Linen with { Name = "weave", Colour = new(0.94f), Seed = 23 };
+
+    private static readonly FabricRecipe PileMaps = FabricRecipe.Felt with { Name = "pile", Colour = new(0.97f, 0.91f, 0.85f), Seed = 25 };
+
+    private static readonly FabricRecipe TwillMaps = FabricRecipe.Wool with { Name = "twill", Colour = new(0.9f), Weave = FabricWeave.Twill, Seed = 27 };
+
+    private static readonly FabricRecipe CarpetMaps = FabricRecipe.Felt with { Name = "carpet", Colour = new(0.33f), Seed = 29 };
+
+    private static readonly Metal IronMaps = Metal.Iron with { Name = "cast iron", Reflectance = new(0.95f), Roughness = 0.6f, Oxidation = 0.2f, Seed = 35 };
+
+    private static readonly Wood OakMaps = Wood.Oak with
+    {
+        Name = "oak", Light = new(1f, 0.9f, 0.78f), Dark = new(0.6f, 0.52f, 0.42f), Planks = 0, Finish = WoodFinish.Raw, Seed = 37
+    };
+
+    private static readonly Metal ZincMaps = Metal.Zinc with { Name = "galvanised", Reflectance = new(0.97f), Roughness = 0.45f, Seed = 39 };
+
+    /// <summary>
+    /// Puts <paramref name="maps"/>' baked images on <paramref name="material"/>, keeping its own colour and
+    /// numbers: the recipe says what the surface is made of, the material what it was finished to.
+    /// </summary>
+    private static Material Dress(Material material, MaterialRecipe maps, bool colour = true, bool rough = true, bool normal = true)
+    {
+        var made = maps.ToMaterial();
+        if (colour)
+            material.BaseColorTexture = made.BaseColorTexture;
+        if (rough)
+            material.MetallicRoughnessTexture = made.MetallicRoughnessTexture;
+        if (normal)
+            material.NormalTexture = made.NormalTexture;
+        return material;
+    }
+
     // ---- plaster -------------------------------------------------------------------------------------
 
     private static readonly Lazy<Texture> PlasterColour = new(() =>
@@ -108,38 +183,6 @@ internal static class Finish
     /// </summary>
     private static readonly Lazy<Texture> PlasterBumps = new(() =>
         Grain.Bumps(Detailed, "plaster.bumps", (u, v) => Grain.Fbm(u, v, 62, 59, 3), 0.0038f, Pitch));
-
-    // ---- tile ----------------------------------------------------------------------------------------
-
-    private static readonly Lazy<Texture> TileColour = new(() =>
-        Grain.Colour(Detailed, "tile.colour", (u, v) =>
-        {
-            var face = Slab(u, v, out var cell);
-
-            // Per-tile tone, which is most of what stops a tiled floor reading as wallpaper. Real tiles
-            // come out of the kiln slightly different from each other and a floor without that variation
-            // is the single clearest tell of a generated texture.
-            var tone = 0.88f + 0.24f * cell;
-
-            return new Vector3((0.52f + 0.48f * face) * tone * (0.94f + 0.10f * Grain.Fbm(u, v, 24, 41, 3)));
-        }));
-
-    private static readonly Lazy<Texture> TileRough = new(() =>
-        Grain.Rough(Detailed, "tile.rough", (u, v) =>
-        {
-            var face = Slab(u, v, out _);
-
-            // Grout is matt and the tile is not, which is the whole reason a roughness map earns its
-            // upload here: under a ceiling lamp the difference is a grid of highlights that stops at the
-            // joints, and that grid is what says "floor" from across a room.
-            return new Vector2(1f - 0.42f * face, 1f);
-        }));
-
-    private static readonly Lazy<Texture> TileBumps = new(() =>
-        Grain.Bumps(
-            Detailed, "tile.bumps",
-            (u, v) => Slab(u, v, out _) * 0.85f + Grain.Fbm(u, v, 32, 19, 2) * 0.15f,
-            0.0035f, Pitch));
 
     // ---- panelling -----------------------------------------------------------------------------------
 
@@ -182,56 +225,6 @@ internal static class Finish
             var (face, _, _) = Panel(u, v);
             return 0.52f + 0.48f * face;
         }));
-
-    // ---- composite: the illuminator's fit-out ----------------------------------------------------------
-
-    private static readonly Lazy<Texture> CompositeColour = new(() =>
-        Grain.Colour(Detailed, "composite.colour", (u, v) =>
-            // Almost nothing, and the almost is the whole material. A moulded shell is one piece with one
-            // colour; what varies across it is the thickness of the gel coat, which is a drift of about a
-            // percent over half a metre and reads as depth rather than as pattern.
-            new Vector3(0.985f + 0.015f * Grain.Fbm(u, v, 3, 91, 3))));
-
-    private static readonly Lazy<Texture> CompositeRough = new(() =>
-        Grain.Rough(Detailed, "composite.rough", (u, v) =>
-        {
-            // The cloth under the coat. Two frequencies of the same field — a coarse one for the tow and a
-            // fine one for the filaments — moving the gloss and nothing else, because a laid-up laminate
-            // has no colour variation at all and the only thing that gives away what is under the surface
-            // is the way the highlight crawls when you move.
-            var tow = Grain.Fbm(u, v, 14, 41, 2);
-            var filament = Grain.Fbm(u * 4f, v * 4f, 120, 47, 2);
-
-            // Between a third and a half, and it started at a fifth. A gel coat really is glossier than
-            // that, and a fifth is what it took to find out what glossy costs in a renderer with one
-            // directional light and no shadows: at grazing incidence the Fresnel term goes to one whatever
-            // the base colour is, so every ceiling beam and every wall seen edge-on came back as a white
-            // streak with the normal map boiling inside it. Roughness is the only control that touches
-            // that, because it is the only one that widens the lobe instead of dimming it.
-            return new Vector2(0.36f + 0.11f * tow + 0.06f * filament, 0.03f);
-        }));
-
-    private static readonly Lazy<Texture> CompositeBumps = new(() =>
-        Grain.Bumps(Detailed, "composite.bumps", (u, v) =>
-            Grain.Fbm(u, v, 14, 41, 2) * 0.7f + Grain.Fbm(u * 4f, v * 4f, 120, 47, 2) * 0.3f,
-            0.0006f, Pitch));
-
-    // ---- poured: the gallery deck ----------------------------------------------------------------------
-
-    private static readonly Lazy<Texture> PouredColour = new(() =>
-        Grain.Colour(Detailed, "poured.colour", (u, v) =>
-            new Vector3(0.978f + 0.022f * Grain.Fbm(u, v, 4, 13, 3))));
-
-    private static readonly Lazy<Texture> PouredRough = new(() =>
-        Grain.Rough(Detailed, "poured.rough", (u, v) =>
-            // A resin floor is polished and it is not polished evenly: the sheen wanders in patches a
-            // couple of metres across, which is the one thing that stops a glossy floor reading as a
-            // mirror somebody forgot to texture.
-            new Vector2(0.16f + 0.16f * Grain.Fbm(u, v, 6, 67, 3), 0.06f)));
-
-    private static readonly Lazy<Texture> PouredBumps = new(() =>
-        Grain.Bumps(Detailed, "poured.bumps", (u, v) =>
-            Grain.Fbm(u, v, 26, 71, 3), 0.0004f, Pitch));
 
     // ---- pools: what a painted light has instead of an edge ---------------------------------------------
 
@@ -701,117 +694,6 @@ internal static class Finish
     /// </summary>
     public static Texture Keys() => KeysFace.Value;
 
-    // ---- brushed: every fitting in the gallery ---------------------------------------------------------
-
-    private static readonly Lazy<Texture> BrushedColour = new(() =>
-        Grain.Colour(Detailed, "brushed.colour", (u, v) =>
-            new Vector3(0.96f + 0.04f * Grain.Fbm(u * 0.06f, v, 130, 71, 2))));
-
-    private static readonly Lazy<Texture> BrushedRough = new(() =>
-        Grain.Rough(Detailed, "brushed.rough", (u, v) =>
-        {
-            // Stretched a long way in u and not at all in v, which is the whole of what brushing is: the
-            // grain runs one way, so the highlight smears across it and stays tight along it. It is the
-            // nearest a renderer with an isotropic BRDF gets to anisotropy, and at this range it is close
-            // enough that nobody has ever asked.
-            var grain = Grain.Fbm(u * 0.05f, v, 150, 83, 3);
-
-            return new Vector2(0.14f + 0.20f * grain, 1f);
-        }));
-
-    private static readonly Lazy<Texture> BrushedBumps = new(() =>
-        Grain.Bumps(Detailed, "brushed.bumps", (u, v) =>
-            Grain.Fbm(u * 0.05f, v, 150, 83, 3), 0.0004f, Close));
-
-    // ---- boards --------------------------------------------------------------------------------------
-
-    private static readonly Lazy<Texture> BoardColour = new(() =>
-        Grain.Colour(Detailed, "boards.colour", (u, v) =>
-        {
-            var (face, grain, cell) = Board(u, v);
-            var tone = 0.78f + 0.34f * cell;
-
-            return new Vector3(
-                (0.40f + 0.60f * face) * tone * (0.86f + 0.20f * grain),
-                (0.40f + 0.60f * face) * tone * (0.86f + 0.20f * grain) * 0.90f,
-                (0.40f + 0.60f * face) * tone * (0.86f + 0.20f * grain) * 0.78f);
-        }));
-
-    private static readonly Lazy<Texture> BoardRough = new(() =>
-        Grain.Rough(Detailed, "boards.rough", (u, v) =>
-        {
-            var (face, grain, _) = Board(u, v);
-            return new Vector2((1f - 0.30f * face) * (0.92f + 0.16f * grain), 1f);
-        }));
-
-    private static readonly Lazy<Texture> BoardBumps = new(() =>
-        Grain.Bumps(Detailed, "boards.bumps", (u, v) =>
-        {
-            var (face, grain, _) = Board(u, v);
-            return face * 0.88f + grain * 0.12f;
-        }, 0.003f, Pitch));
-
-    // ---- one-offs ------------------------------------------------------------------------------------
-
-    private static readonly Lazy<Texture> WoodColour = new(() =>
-        Grain.Colour(Fine, "wood.colour", (u, v) =>
-        {
-            var g = Fibre(u, v);
-            return new Vector3(0.66f + 0.34f * g, (0.66f + 0.34f * g) * 0.88f, (0.66f + 0.34f * g) * 0.70f);
-        }));
-
-    private static readonly Lazy<Texture> WoodBumps = new(() =>
-        Grain.Bumps(Fine, "wood.bumps", Fibre, 0.0007f, Pitch));
-
-    /// <summary>Drawn at <see cref="Close"/> rather than <see cref="Pitch"/> — see <see cref="Hide"/>.</summary>
-    private static readonly Lazy<Texture> HideColour = new(() =>
-        Grain.Colour(Fine, "hide.colour", (u, v) =>
-        {
-            var g = Pebble(u, v);
-            return new Vector3(0.88f + 0.12f * g, (0.88f + 0.12f * g) * 0.97f, (0.88f + 0.12f * g) * 0.95f);
-        }));
-
-    private static readonly Lazy<Texture> HideBumps = new(() =>
-        Grain.Bumps(Detailed, "hide.bumps", Pebble, 0.0012f, Close));
-
-    /// <summary>
-    /// Moulded plastic, and the whole of what makes it plastic is four tenths of a millimetre of orange peel.
-    ///
-    /// It is the most useful specimen in the room for exactly that reason. A red plastic panel and a panel of
-    /// red-painted steel have the same base colour, nearly the same roughness and no metal in either of them
-    /// — every number in the material is within a rounding of the other — and nobody has ever confused the
-    /// two in real life. What separates them is that a moulding cools against a tool and comes out with a
-    /// gentle ripple a few millimetres across, and sheet steel under paint does not. That ripple is below the
-    /// resolution of the geometry and it is the exact thing a normal map is for.
-    /// </summary>
-    private static readonly Lazy<Texture> PlasticBumps = new(() =>
-        Grain.Bumps(Detailed, "plastic.bumps", (u, v) => Grain.Fbm(u, v, 34, 41, 2), 0.0007f, Close));
-
-    /// <summary>The mould's own texture in the gloss rather than in the colour: a moulding is not equally
-    /// shiny everywhere, and that is most of what stops it reading as painted card.</summary>
-    private static readonly Lazy<Texture> PlasticRough = new(() =>
-        Grain.Rough(Detailed, "plastic.rough", (u, v) =>
-            new Vector2(0.22f + 0.10f * Grain.Fbm(u, v, 34, 41, 2), 0f)));
-
-    private static readonly Lazy<Texture> WeaveColour = new(() =>
-        Grain.Colour(Fine, "weave.colour", (u, v) => new Vector3(0.88f + 0.12f * Weave(u, v))));
-
-    /// <summary>
-    /// The rug: pile and nothing else.
-    ///
-    /// It had a woven border in it, drawn into the image, and that was a category error rather than a
-    /// mistake of degree. An image is <i>tiled</i>, so a border drawn at the edge of one becomes a grid of
-    /// borders across the middle of the rug — which is not a rug with a band round it, it is a rug printed
-    /// with a lattice. A border is a fact about the object's edges and belongs to the geometry; the rug is
-    /// two rectangles now, a dark one and a lighter one on top of it.
-    /// </summary>
-    private static readonly Lazy<Texture> PileColour = new(() =>
-        Grain.Colour(Fine, "pile.colour", (u, v) =>
-        {
-            var fuzz = 0.84f + 0.26f * Grain.Fbm(u, v, 34, 23, 3);
-            return new Vector3(fuzz, fuzz * 0.94f, fuzz * 0.88f);
-        }));
-
     /// <summary>
     /// The walls, at whatever grade the room is at.
     ///
@@ -852,16 +734,7 @@ internal static class Finish
             Name = "tile"
         };
 
-        if (grade >= Grade.Grained)
-            material.BaseColorTexture = TileColour.Value;
-
-        if (grade >= Grade.Worked)
-            material.MetallicRoughnessTexture = TileRough.Value;
-
-        if (grade >= Grade.Dressed)
-            material.NormalTexture = TileBumps.Value;
-
-        return material;
+        return Dress(material, TileMaps, grade >= Grade.Grained, grade >= Grade.Worked, grade >= Grade.Dressed);
     }
 
     /// <summary>Plinths, benches and turntables. Grained from the rotunda on, and never more than that —
@@ -923,21 +796,18 @@ internal static class Finish
     /// geometry, put where a joint would actually be, rather than a pattern repeating every two thirds of
     /// a metre whether there is a piece edge there or not.
     /// </summary>
-    public static Material Composite() => new()
+    public static Material Composite() => Dress(new()
     {
         BaseColor = new Vector4(0.76f, 0.77f, 0.79f, 1f),
         Metallic = 0.05f,
         Roughness = 1f,
-        BaseColorTexture = CompositeColour.Value,
-        MetallicRoughnessTexture = CompositeRough.Value,
-        NormalTexture = CompositeBumps.Value,
 
         // Half strength, and for the same reason the boards are: this material ends up on ceilings and on
         // walls thirteen metres long, and a normal map read at a grazing angle turns every bump into a
         // strip of shimmer. The relief is six tenths of a millimetre. Nobody was ever going to see it.
         NormalScale = 0.35f,
         Name = "composite"
-    };
+    }, CompositeMaps);
 
     /// <summary>
     /// The gallery deck: poured resin, polished, and seamless.
@@ -946,17 +816,14 @@ internal static class Finish
     /// deck here is tile or plate, which is what a floor is when it has to be lifted; this one is a floor
     /// in a room nobody services, so it is one surface from wall to wall.
     /// </summary>
-    public static Material Poured() => new()
+    public static Material Poured() => Dress(new()
     {
         BaseColor = new Vector4(0.66f, 0.67f, 0.70f, 1f),
         Metallic = 0.12f,
         Roughness = 1f,
-        BaseColorTexture = PouredColour.Value,
-        MetallicRoughnessTexture = PouredRough.Value,
-        NormalTexture = PouredBumps.Value,
         NormalScale = 0.5f,
         Name = "poured"
-    };
+    }, PouredMaps);
 
     /// <summary>
     /// Brushed metal, for every fitting in the gallery: the vault ribs, the rail, the pod feet.
@@ -966,26 +833,20 @@ internal static class Finish
     /// that is a fake — but it is a fake made of the same thing the real effect is made of, which is a
     /// surface whose microfacets are not the same in both directions.
     /// </summary>
-    public static Material Brushed() => new()
+    public static Material Brushed() => Dress(new()
     {
         BaseColor = new Vector4(0.72f, 0.73f, 0.76f, 1f),
         Metallic = 0.85f,
         Roughness = 1f,
-        BaseColorTexture = BrushedColour.Value,
-        MetallicRoughnessTexture = BrushedRough.Value,
-        NormalTexture = BrushedBumps.Value,
         NormalScale = 0.6f,
         Name = "brushed"
-    };
+    }, BrushedMaps);
 
     /// <summary>The lounge floor. Boards, because the room is meant to be sat down in.</summary>
-    public static Material Boards() => new()
+    public static Material Boards() => Dress(new()
     {
         BaseColor = new Vector4(0.30f, 0.21f, 0.14f, 1f),
         Roughness = 0.42f,
-        BaseColorTexture = BoardColour.Value,
-        MetallicRoughnessTexture = BoardRough.Value,
-        NormalTexture = BoardBumps.Value,
 
         // Half strength, because of one shot: the seated camera in the lounge looks along this floor at a
         // very grazing angle, and a normal map read edge-on turns every plank gap into a strip of shimmer.
@@ -993,7 +854,7 @@ internal static class Finish
         // down because there is a frame in the film that sees it at nearly ninety degrees.
         NormalScale = 0.5f,
         Name = "boards"
-    };
+    }, BoardMaps);
 
     /// <summary>
     /// Gold, and the only thing that makes it gold is two numbers.
@@ -1007,7 +868,7 @@ internal static class Finish
     /// Sharing the maps is the point rather than a saving: a reader comparing the two specimens on the shelf
     /// is looking at one surface finish under two base colours, which is the comparison the room is for.
     /// </summary>
-    public static Material Gold() => new()
+    public static Material Gold() => Dress(new()
     {
         BaseColor = new Vector4(1f, 0.76f, 0.34f, 1f),
         Metallic = 1f,
@@ -1019,12 +880,9 @@ internal static class Finish
         // black. It did. What makes gold read as gold is not the base colour on its own, it is the base
         // colour tinting something the surface is smooth enough to actually pick up.
         Roughness = 0.34f,
-        BaseColorTexture = BrushedColour.Value,
-        MetallicRoughnessTexture = BrushedRough.Value,
-        NormalTexture = BrushedBumps.Value,
         NormalScale = 0.45f,
         Name = "gold"
-    };
+    }, BrushedMaps);
 
     /// <summary>
     /// Glass, which this renderer cannot refract and does not need to.
@@ -1059,37 +917,31 @@ internal static class Finish
     /// Moulded plastic, in whatever colour is asked for. See <see cref="PlasticBumps"/> for the four tenths
     /// of a millimetre that are the whole of it.
     /// </summary>
-    public static Material Plastic(float r, float g, float b) => new()
+    public static Material Plastic(float r, float g, float b) => Dress(new()
     {
         BaseColor = new Vector4(r, g, b, 1f),
         Metallic = 0f,
         Roughness = 1f,
-        MetallicRoughnessTexture = PlasticRough.Value,
-        NormalTexture = PlasticBumps.Value,
         Name = "plastic"
-    };
+    }, PlasticMaps, colour: false);
 
     /// <summary>The second door.</summary>
-    public static Material Timber() => new()
+    public static Material Timber() => Dress(new()
     {
         BaseColor = new Vector4(0.30f, 0.19f, 0.11f, 1f),
         Roughness = 0.38f,
-        BaseColorTexture = WoodColour.Value,
-        NormalTexture = WoodBumps.Value,
         NormalScale = 0.45f,
         Name = "wood"
-    };
+    }, WoodMaps, rough: false);
 
     /// <summary>The armchair, drawn at <see cref="Close"/>. Dark, and glossy enough to hold a highlight
     /// from across the room.</summary>
-    public static Material Hide() => new()
+    public static Material Hide() => Dress(new()
     {
         BaseColor = new Vector4(0.22f, 0.11f, 0.08f, 1f),
         Roughness = 0.38f,
-        BaseColorTexture = HideColour.Value,
-        NormalTexture = HideBumps.Value,
         Name = "leather"
-    };
+    }, HideMaps, rough: false);
 
     /// <summary>
     /// The bean bag: a colour map and nothing else, and the one surface in the building that tried both
@@ -1107,22 +959,20 @@ internal static class Finish
     /// A weave a centimetre across seen from three metres is below a pixel anyway. What sells cloth at that
     /// distance is that it is not one flat colour, and that is what is left.
     /// </summary>
-    public static Material Cloth(float r, float g, float b) => new()
+    public static Material Cloth(float r, float g, float b) => Dress(new()
     {
         BaseColor = new Vector4(r, g, b, 1f),
         Roughness = 0.88f,
-        BaseColorTexture = WeaveColour.Value,
         Name = "cloth"
-    };
+    }, WeaveMaps, rough: false, normal: false);
 
     /// <summary>The rug under both of them.</summary>
-    public static Material Pile() => new()
+    public static Material Pile() => Dress(new()
     {
         BaseColor = new Vector4(0.26f, 0.16f, 0.13f, 1f),
         Roughness = 0.95f,
-        BaseColorTexture = PileColour.Value,
         Name = "rug"
-    };
+    }, PileMaps, rough: false, normal: false);
 
     // ---- the planetarium ----------------------------------------------------------------------------
     //
@@ -1221,16 +1071,13 @@ internal static class Finish
     /// So this is the one soft surface in the building with relief on it: a twill at four millimetres and
     /// a nap under it, drawn at <see cref="Close"/> because it is furniture.
     /// </summary>
-    public static Material Seating(float r, float g, float b) => new()
+    public static Material Seating(float r, float g, float b) => Dress(new()
     {
         BaseColor = new Vector4(r, g, b, 1f),
         Metallic = 0f,
         Roughness = 1f,
-        BaseColorTexture = TwillColour.Value,
-        MetallicRoughnessTexture = TwillRough.Value,
-        NormalTexture = TwillBumps.Value,
         Name = "seating"
-    };
+    }, TwillMaps);
 
     /// <summary>
     /// The floor: contract carpet, deep, dark and laid wall to wall.
@@ -1241,17 +1088,14 @@ internal static class Finish
     /// head height and aimed sideways, which is the exact arrangement that makes a floor either read as
     /// carpet or read as paper. Three millimetres of pile is what does it.
     /// </summary>
-    public static Material Carpet() => new()
+    public static Material Carpet() => Dress(new()
     {
-        // Three times the tenth it used to be, against a map drawn at a third — see CarpetColour.
+        // Three times the tenth it used to be, against maps held at a third — see CarpetMaps.
         BaseColor = new Vector4(0.30f, 0.28f, 0.33f, 1f),
         Metallic = 0f,
         Roughness = 1f,
-        BaseColorTexture = CarpetColour.Value,
-        MetallicRoughnessTexture = CarpetRough.Value,
-        NormalTexture = CarpetBumps.Value,
         Name = "carpet"
-    };
+    }, CarpetMaps);
 
     // ---- the clock tower ---------------------------------------------------------------------------
     //
@@ -1330,17 +1174,14 @@ internal static class Finish
     /// skin is a metal and reflects, the oxide is a dielectric and does not, and one metallic number for
     /// the whole surface would have to be wrong about one of them.
     /// </summary>
-    public static Material CastIron() => new()
+    public static Material CastIron() => Dress(new()
     {
         BaseColor = new Vector4(0.38f, 0.38f, 0.40f, 1f),
         Metallic = 1f,
         Roughness = 1f,
-        BaseColorTexture = IronColour.Value,
-        MetallicRoughnessTexture = IronRough.Value,
-        NormalTexture = IronBumps.Value,
         NormalScale = 0.7f,
         Name = "cast iron"
-    };
+    }, IronMaps);
 
     /// <summary>
     /// Brass, turned and polished: the hands, the bob and the rating nut.
@@ -1350,17 +1191,14 @@ internal static class Finish
     /// has. <c>Fabric.Brass</c> is the flat version and stays where it is: this one is for parts that are
     /// looked at from a metre, under a sun, and a flat metal under a sun is a cut-out.
     /// </summary>
-    public static Material Brass() => new()
+    public static Material Brass() => Dress(new()
     {
         BaseColor = new Vector4(0.82f, 0.62f, 0.28f, 1f),
         Metallic = 1f,
         Roughness = 0.62f,
-        BaseColorTexture = BrushedColour.Value,
-        MetallicRoughnessTexture = BrushedRough.Value,
-        NormalTexture = BrushedBumps.Value,
         NormalScale = 0.5f,
         Name = "brass"
-    };
+    }, BrushedMaps);
 
     /// <summary>
     /// Old oak: the beams, the lintel and the door frame. Dark, dry and open-grained, with the grain
@@ -1372,17 +1210,14 @@ internal static class Finish
     /// and light down its length is the one thing that separates timber seen from four metres from a
     /// brown box.
     /// </summary>
-    public static Material Oak() => new()
+    public static Material Oak() => Dress(new()
     {
         BaseColor = new Vector4(0.27f, 0.19f, 0.12f, 1f),
         Metallic = 0f,
         Roughness = 1f,
-        BaseColorTexture = OakColour.Value,
-        MetallicRoughnessTexture = OakRough.Value,
-        NormalTexture = OakBumps.Value,
         NormalScale = 0.6f,
         Name = "oak"
-    };
+    }, OakMaps);
 
     /// <summary>
     /// Galvanised steel: the bucket. A spangle of zinc crystals, each a few centimetres across and each a
@@ -1395,17 +1230,14 @@ internal static class Finish
     /// most of the work, because what a person sees of a galvanised pail is that the facets catch the
     /// light one at a time.
     /// </summary>
-    public static Material Galvanised() => new()
+    public static Material Galvanised() => Dress(new()
     {
         BaseColor = new Vector4(0.66f, 0.67f, 0.69f, 1f),
         Metallic = 1f,
         Roughness = 1f,
-        BaseColorTexture = ZincColour.Value,
-        MetallicRoughnessTexture = ZincRough.Value,
-        NormalTexture = ZincBumps.Value,
         NormalScale = 0.5f,
         Name = "galvanised"
-    };
+    }, ZincMaps);
 
     /// <summary>
     /// Hemp rope, three strands laid right-handed: the line the drive weight hangs from.
@@ -1434,7 +1266,7 @@ internal static class Finish
     /// frames, and the reason is in the picture: orange peel at four tenths of a millimetre under a cove
     /// light is a crumpled surface, and a frame round a photograph has to be the calmest thing on the wall.
     /// </summary>
-    public static Material Stained() => new()
+    public static Material Stained() => Dress(new()
     {
         // Three hundredths. The film exposes a planetarium so that a tenth reads as mid-grey — see
         // Acoustic — and a frame at eight hundredths came out walnut. Ebonised is a number, and it is
@@ -1446,34 +1278,14 @@ internal static class Finish
         // metre and a quarter off the wall puts a broad highlight on anything glossier than this, and on a
         // black frame a warm highlight is the whole of what shows — at a half it came out walnut.
         Roughness = 0.68f,
-        BaseColorTexture = WoodColour.Value,
-        NormalTexture = WoodBumps.Value,
         NormalScale = 0.35f,
         Name = "stained"
-    };
+    }, WoodMaps, rough: false);
 
     // ---- the fields the maps above are drawn from ----------------------------------------------------
 
-    /// <summary>Plaster: a coarse undulation with a fine stipple over it, both tileable.</summary>
     private static float Skin(float u, float v) =>
         Grain.Fbm(u, v, 5, 11, 4) * 0.62f + Grain.Fbm(u, v, 22, 29, 3) * 0.38f;
-
-    /// <summary>
-    /// One tile of the floor: 1 on the face, 0 in the grout, and the tile's own index hashed into
-    /// <paramref name="tone"/> so no two neighbours are quite the same.
-    /// </summary>
-    private static float Slab(float u, float v, out float tone)
-    {
-        const float pitch = 0.5f;
-        const float joint = 0.016f;
-
-        var cu = Grain.Cell(u, pitch);
-        var cv = Grain.Cell(v, pitch);
-
-        tone = Grain.Pick(Grain.Index(u, pitch), Grain.Index(v, pitch), 5);
-
-        return Grain.Band(cu, joint, 1f - joint, 0.008f) * Grain.Band(cv, joint, 1f - joint, 0.008f);
-    }
 
     /// <summary>
     /// One sheet of panelling: the face, its rivets, and the sheet's own tone.
@@ -1511,73 +1323,6 @@ internal static class Finish
         }
 
         return (face, rivet * face, Grain.Pick(Grain.Index(u, wide), Grain.Index(v, tall), 17));
-    }
-
-    /// <summary>
-    /// One moulded composite panel: the face, and the panel's own tone.
-    ///
-    /// Wide and low — about two thirds of a metre by a third — because a fit-out panel is a piece somebody
-    /// carried in through a door, and the proportion is what says so. It has no rivets in it and that is
-    /// the point of it beside <see cref="Panel"/>: plate is fixed, moulding is bonded, and the absence of
-    /// fixings is most of what separates the inside of a cabin from the inside of a hold.
-    /// </summary>
-    private static (float Face, float Tone) Moulded(float u, float v)
-    {
-        const float wide = 0.42f;
-        const float tall = 0.21f;
-        const float seam = 0.016f;
-
-        var cu = Grain.Cell(u, wide);
-        var cv = Grain.Cell(v, tall);
-
-        var face = Grain.Band(cu, seam, 1f - seam, 0.009f)
-                   * Grain.Band(cv, seam * wide / tall, 1f - seam * wide / tall, 0.006f);
-
-        return (face, Grain.Pick(Grain.Index(u, wide), Grain.Index(v, tall), 23));
-    }
-
-    /// <summary>
-    /// One floorboard: the face between the gaps, the grain along it, and the board's own tone.
-    ///
-    /// The grain is sampled with u divided down and v multiplied up, which stretches the noise along the
-    /// board. That one asymmetry is the whole difference between wood and stone — the fibres run one way,
-    /// and a field that is isotropic reads as granite however brown it is.
-    /// </summary>
-    private static (float Face, float Grain, float Tone) Board(float u, float v)
-    {
-        const float pitch = 0.125f;
-        const float gap = 0.005f;
-
-        var cv = Grain.Cell(v, pitch);
-        var index = Grain.Index(v, pitch);
-
-        // Ends, staggered by the board so they do not line up into a second set of joints across the floor.
-        var shifted = u + Grain.Pick(index, 0, 33);
-        var along = Grain.Cell(shifted, 1f);
-
-        var face = Grain.Band(cv, gap, 1f - gap, 0.003f) * Grain.Band(along, 0.004f, 1f - 0.004f, 0.003f);
-        var grain = Grain.Fbm(u * 0.2f + index * 0.37f, v * 5f, 16, 7 + index, 3);
-
-        return (face, grain, Grain.Pick(index, Grain.Index(shifted, 1f), 3));
-    }
-
-    /// <summary>The door's timber: the same stretched field, without the boards.</summary>
-    private static float Fibre(float u, float v) =>
-        Grain.Fbm(u * 6f, v * 0.35f, 14, 53, 4);
-
-    /// <summary>Leather: fine noise pushed towards its low end, so the field is pits between pebbles
-    /// rather than an even fuzz.</summary>
-    private static float Pebble(float u, float v) => MathF.Pow(Grain.Fbm(u, v, 24, 83, 3), 1.5f);
-
-    /// <summary>Cloth: warp over weft, with a little fuzz so the weave is not a grid of identical dots.</summary>
-    private static float Weave(float u, float v)
-    {
-        const float threads = 26f;
-
-        var warp = MathF.Sin(u * MathF.Tau * threads);
-        var weft = MathF.Sin(v * MathF.Tau * threads);
-
-        return (0.5f + 0.5f * warp * weft) * 0.82f + Grain.Fbm(u, v, 34, 97, 2) * 0.18f;
     }
 
     // ---- the planetarium's fields -------------------------------------------------------------------
@@ -1702,95 +1447,6 @@ internal static class Finish
 
     private static readonly Lazy<Texture> AcousticMask = new(() =>
         Grain.Mask(Detailed, "acoustic.mask", (u, v) => 0.40f + 0.60f * Stretched(u, v).Face));
-
-    /// <summary>
-    /// One tile of seat cloth: a twill, which is a weave whose floats step sideways one thread a row and
-    /// is therefore a diagonal rather than a grid.
-    ///
-    /// A plain weave is a checkerboard and reads as gingham at any scale you can see it. Every piece of
-    /// contract seating fabric ever specified is a twill or a boucle for that reason, and a twill is one
-    /// line: the row's offset is a function of the column.
-    /// </summary>
-    private static float Twill(float u, float v)
-    {
-        const float pitch = 1f / 46f;
-
-        var row = MathF.Floor(v / pitch);
-        var thread = Grain.Cell(u + row * pitch * 0.5f, pitch);
-        var course = Grain.Cell(v, pitch);
-
-        // Each thread is a half-round, so the profile across it is a cosine; the course is a shallower one,
-        // because a woven face shows the warp much more than the weft.
-        var weave = MathF.Pow(MathF.Sin(thread * MathF.PI), 0.7f) * 0.72f
-                    + MathF.Pow(MathF.Sin(course * MathF.PI), 0.7f) * 0.28f;
-
-        // And the nap, which is what makes wool wool: loose fibre standing off the weave, finer than it
-        // and not aligned with it at all.
-        return weave * 0.82f + Grain.Fbm(u, v, 96, 401, 3) * 0.18f;
-    }
-
-    private static readonly Lazy<Texture> TwillColour = new(() =>
-        Grain.Colour(Detailed, "twill.colour", (u, v) =>
-        {
-            var face = 0.76f + 0.42f * Twill(u, v);
-
-            // Two tones in the yarn, a shade apart, which is what a woven cloth is made of and is most of
-            // what stops a close-up reading as painted card.
-            var dye = 0.94f + 0.12f * Grain.Fbm(u, v, 23, 409, 2);
-
-            return new Vector3(face * dye, face * dye * 0.99f, face * dye * 1.02f);
-        }));
-
-    private static readonly Lazy<Texture> TwillRough = new(() =>
-        Grain.Rough(Detailed, "twill.rough", (u, v) =>
-            new Vector2(0.90f + 0.10f * (1f - Twill(u, v)), 0f)));
-
-    private static readonly Lazy<Texture> TwillBumps = new(() =>
-        Grain.Bumps(Detailed, "twill.bumps", Twill, 0.004f, Close));
-
-    /// <summary>Carpet: two frequencies of fibre, one for the tuft and one for the pile inside it.</summary>
-    private static float Tufted(float u, float v) =>
-        Grain.Fbm(u, v, 26, 137, 3) * 0.55f + Grain.Fbm(u, v, 74, 149, 2) * 0.45f;
-
-    /// <summary>
-    /// The pile, and a scatter of pale flecks through it.
-    ///
-    /// The field is drawn at a third and the base colour is three times what it was, and the arithmetic
-    /// comes out where it started — a tenth — with one difference: a fleck can now be brighter than the
-    /// carpet, which no map can do when the base colour is the ceiling. Every planetarium and cinema
-    /// carpet ever laid has a scatter in it, for the same reason this one does — a plain dark floor forty
-    /// square metres across is a floor a person cannot see the edge of.
-    /// </summary>
-    private static readonly Lazy<Texture> CarpetColour = new(() =>
-        Grain.Colour(Detailed, "carpet.colour", (u, v) =>
-        {
-            var fibre = 0.30f + 0.16f * Tufted(u, v);
-            var field = new Vector3(fibre, fibre * 0.97f, fibre * 1.04f);
-
-            // One cell in seven carries a tuft of the pale yarn, at a hashed spot inside its cell so the
-            // scatter has no grid in it, and never near enough the cell's edge to be cut by the tile.
-            const int cells = 40;
-
-            var cx = (int)MathF.Floor(u * cells);
-            var cy = (int)MathF.Floor(v * cells);
-            var pick = Grain.Pick(cx, cy, 241);
-
-            if (pick < 0.86f)
-                return field;
-
-            var dx = u * cells - (cx + 0.25f + 0.5f * Grain.Pick(cx, cy, 243));
-            var dy = v * cells - (cy + 0.25f + 0.5f * Grain.Pick(cx, cy, 245));
-            var fleck = MathF.Exp(-(dx * dx + dy * dy) * 60f);
-
-            return Vector3.Lerp(field, new Vector3(0.80f, 0.82f, 0.95f), fleck * (0.6f + 0.4f * pick));
-        }));
-
-    private static readonly Lazy<Texture> CarpetRough = new(() =>
-        Grain.Rough(Detailed, "carpet.rough", (u, v) =>
-            new Vector2(0.94f + 0.06f * Tufted(u, v), 0f)));
-
-    private static readonly Lazy<Texture> CarpetBumps = new(() =>
-        Grain.Bumps(Detailed, "carpet.bumps", Tufted, 0.003f, Pitch));
 
     // ---- the tower's fields -------------------------------------------------------------------------
 
@@ -1999,156 +1655,6 @@ internal static class Finish
 
             return 0.55f + 0.45f * face * (0.85f + 0.15f * halo);
         }));
-
-    /// <summary>Casting sand: fine noise pushed hard towards its low end, so the field is a scatter of
-    /// pits in a skin rather than an even fuzz.</summary>
-    private static float Pitted(float u, float v) => MathF.Pow(Grain.Fbm(u, v, 56, 201, 3), 2.6f);
-
-    /// <summary>
-    /// Where the rust is: a few patches, a few centimetres across, mottled inside.
-    ///
-    /// A tenth of the surface and not a third. The first cut of this covered a third and rendered as a
-    /// leopard — a top plate blotched orange from end to end, which is scrap and not a clock. Iron in a
-    /// dry tower blooms where water has stood on it, which is a corner here and a foot there.
-    /// </summary>
-    private static float Rusted(float u, float v) =>
-        Grain.Step(0.66f, 0.82f, Grain.Fbm(u, v, 5, 203, 3)) * (0.5f + 0.5f * Grain.Fbm(u, v, 38, 205, 2));
-
-    private static readonly Lazy<Texture> IronColour = new(() =>
-        Grain.Colour(Detailed, "iron.colour", (u, v) =>
-        {
-            var pits = Pitted(u, v);
-            var rust = Rusted(u, v);
-
-            var skin = new Vector3(0.50f, 0.50f, 0.53f) * (1f - 0.55f * pits)
-                       * (0.88f + 0.20f * Grain.Fbm(u, v, 24, 207, 2));
-
-            var oxide = new Vector3(0.46f, 0.25f, 0.11f) * (0.70f + 0.50f * Grain.Fbm(u, v, 60, 209, 2));
-
-            return Vector3.Lerp(skin, oxide, rust * 0.7f);
-        }));
-
-    private static readonly Lazy<Texture> IronRough = new(() =>
-        Grain.Rough(Detailed, "iron.rough", (u, v) =>
-        {
-            var pits = Pitted(u, v);
-            var rust = Rusted(u, v);
-
-            return new Vector2(
-                MathF.Min(1f, 0.58f + 0.32f * pits + 0.30f * rust),
-                0.80f * (1f - rust) + 0.20f * rust);
-        }));
-
-    private static readonly Lazy<Texture> IronBumps = new(() =>
-        Grain.Bumps(Detailed, "iron.bumps", (u, v) => 1f - Pitted(u, v), 0.0006f, Close));
-
-    /// <summary>
-    /// Oak, sawn along the trunk: growth rings cut lengthways, which is a set of long uneven stripes
-    /// down the length, with the fibre under them.
-    /// </summary>
-    private static float Heart(float u, float v)
-    {
-        var waver = Grain.Fbm(u, v * 2f, 2, 211, 3);
-        var rings = 0.5f + 0.5f * MathF.Sin((v * 11f + waver * 1.4f) * MathF.Tau);
-        var fibre = Grain.Fbm(u, v * 6f, 4, 213, 4);
-
-        return MathF.Pow(rings, 1.6f) * 0.55f + fibre * 0.45f;
-    }
-
-    private static readonly Lazy<Texture> OakColour = new(() =>
-        Grain.Colour(Detailed, "oak.colour", (u, v) =>
-        {
-            var g = 0.60f + 0.40f * Heart(u, v);
-            var tone = 0.90f + 0.15f * Grain.Fbm(u, v, 3, 215, 2);
-
-            return new Vector3(g * tone, g * tone * 0.86f, g * tone * 0.68f);
-        }));
-
-    private static readonly Lazy<Texture> OakRough = new(() =>
-        Grain.Rough(Detailed, "oak.rough", (u, v) => new Vector2(0.72f + 0.20f * (1f - Heart(u, v)), 0f)));
-
-    private static readonly Lazy<Texture> OakBumps = new(() =>
-        Grain.Bumps(Detailed, "oak.bumps", Heart, 0.0012f, Pitch));
-
-    /// <summary>
-    /// The spangle: which crystal a point is in, as that crystal's tone and gloss, and how near the point
-    /// is to the boundary with the next one. A jittered grid of seeds, nearest of nine, wrapped so it
-    /// tiles.
-    /// </summary>
-    private static (float Tone, float Gloss, float Edge) Spangle(float u, float v)
-    {
-        // Twenty-six to the image, which is fifteen millimetres a crystal at Close. Twelve was a mosaic.
-        const int cells = 26;
-
-        var x = u * cells;
-        var y = v * cells;
-
-        var cx = (int)MathF.Floor(x);
-        var cy = (int)MathF.Floor(y);
-
-        var best = float.MaxValue;
-        var second = float.MaxValue;
-        var tone = 0f;
-        var gloss = 0f;
-
-        for (var j = -1; j <= 1; j++)
-        for (var i = -1; i <= 1; i++)
-        {
-            var ix = cx + i;
-            var iy = cy + j;
-
-            var wx = ((ix % cells) + cells) % cells;
-            var wy = ((iy % cells) + cells) % cells;
-
-            var dx = x - (ix + Grain.Pick(wx, wy, 301));
-            var dy = y - (iy + Grain.Pick(wx, wy, 303));
-            var d = dx * dx + dy * dy;
-
-            if (d < best)
-            {
-                second = best;
-                best = d;
-                tone = Grain.Pick(wx, wy, 305);
-                gloss = Grain.Pick(wx, wy, 307);
-            }
-            else if (d < second)
-            {
-                second = d;
-            }
-        }
-
-        var edge = 1f - Grain.Step(0.02f, 0.10f, MathF.Sqrt(second) - MathF.Sqrt(best));
-
-        return (tone, gloss, edge);
-    }
-
-    private static readonly Lazy<Texture> ZincColour = new(() =>
-        Grain.Colour(Detailed, "zinc.colour", (u, v) =>
-        {
-            // A tenth between the brightest crystal and the dullest, and a shade at the boundary. A
-            // spangle is a thing you notice in the highlight, not in the colour: the first cut had a
-            // quarter in the colour and read as a disco ball.
-            var (tone, _, edge) = Spangle(u, v);
-            var c = (0.90f + 0.10f * tone) * (0.96f + 0.06f * Grain.Fbm(u, v, 40, 309, 2)) - 0.04f * edge;
-
-            return new Vector3(c, c * 1.005f, c * 1.02f);
-        }));
-
-    private static readonly Lazy<Texture> ZincRough = new(() =>
-        Grain.Rough(Detailed, "zinc.rough", (u, v) =>
-        {
-            var (_, gloss, edge) = Spangle(u, v);
-
-            return new Vector2(0.32f + 0.24f * gloss + 0.08f * edge, 1f);
-        }));
-
-    private static readonly Lazy<Texture> ZincBumps = new(() =>
-        Grain.Bumps(Detailed, "zinc.bumps", (u, v) =>
-        {
-            var (tone, _, _) = Spangle(u, v);
-
-            return tone * 0.8f + 0.2f * Grain.Fbm(u, v, 30, 311, 2);
-        }, 0.0002f, Close));
 
     /// <summary>
     /// Three strands, right-handed: a crest wherever <c>3u − v</c> is whole, which is three helices each

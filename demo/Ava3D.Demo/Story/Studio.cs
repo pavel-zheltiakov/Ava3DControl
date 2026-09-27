@@ -130,7 +130,6 @@ internal sealed class Studio
         south.Position = new Vector3(0f, 0f, -(HalfLength + t / 2f));
         root.Children.Add(south);
 
-#if !AVA3D_FROM_PACKAGE
         // The east wall, and it is pierced now — the hall of exhibits is through it. See Deck.Exhibits on
         // why it is this wall and not the lounge's: the second half of the film is the ending, and a room
         // added to this building goes on the way in.
@@ -142,9 +141,6 @@ internal sealed class Studio
             Length + 0.7f, Height, t,
             doorCentre: Deck.Studio.Z - Deck.Exhibits.Z,
             Deck.DoorWidth + 0.05f, Deck.DoorHeight + 0.03f, wall);
-#else
-        var east = Fabric.Wall(Length + 0.7f, Height, t, wall);
-#endif
         east.Position = new Vector3(HalfWidth + t / 2f, 0f, 0f);
         east.RotationDegrees = new Vector3(0f, 90f, 0f);
         root.Children.Add(east);

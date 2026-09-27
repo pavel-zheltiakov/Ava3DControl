@@ -210,34 +210,6 @@ public static class Space
                 Texture.FromPixels(lights, width, height, "planet-lights"));
     }
 
-    /// <summary>A panelled hull plate: dark metal with seams and a little grime in the corners.</summary>
-    public static Texture Hull(int size = 256)
-    {
-        var pixels = new byte[size * size * 4];
-
-        for (var y = 0; y < size; y++)
-        for (var x = 0; x < size; x++)
-        {
-            var u = x / (float)size;
-            var v = y / (float)size;
-
-            var seam = Seam(u, 8f) * Seam(v, 6f);
-            var grime = Fbm(u * 12f, v * 12f, 3) * 0.18f;
-
-            var shade = 0.22f + grime * 0.6f + (1f - seam) * -0.10f;
-            Write(pixels, (y * size + x) * 4, shade * 0.92f, shade * 0.97f, shade * 1.08f, 1f);
-        }
-
-        return Texture.FromPixels(pixels, size, size, "hull");
-
-        // 1 inside a panel, falling to 0 in the groove between panels.
-        static float Seam(float t, float panels)
-        {
-            var f = MathF.Abs(t * panels % 1f - 0.5f) * 2f;
-            return Math.Clamp((1f - f) * 12f, 0f, 1f);
-        }
-    }
-
     /// <summary>
     /// Station plating: a panelled skin and the height field that goes with it.
     ///

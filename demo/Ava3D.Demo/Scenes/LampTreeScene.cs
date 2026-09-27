@@ -170,17 +170,17 @@ public sealed class LampTreeScene : DemoScene
             GroundColor = new Vector3(0.012f, 0.010f, 0.009f)
         };
 
-        var oak = Room.Oak();
-        var plaster = Room.Plaster();
+        var oak = Room.Oak;
+        var plaster = Room.Plaster;
 
-        scene.Children.Add(new MeshNode(Primitives.Box(9f, 0.2f, 9f), Projected(oak, new Vector3(0.62f), UvSource.PlanarY, 0.45f, 0.32f))
+        scene.Children.Add(new MeshNode(Primitives.Box(9f, 0.2f, 9f), Room.Laid(oak, new Vector3(0.62f), UvSource.PlanarY, 0.45f, 0.32f))
         {
             Name = "floor",
             Position = new Vector3(0.8f, -0.1f, 0.8f),
             IsPickable = false
         });
 
-        var wall = Projected(plaster, new Vector3(0.52f, 0.50f, 0.47f), UvSource.Triplanar, 0.6f, 1f);
+        var wall = Room.Laid(plaster, new Vector3(0.52f, 0.50f, 0.47f), UvSource.Triplanar, 0.6f, 1f);
         scene.Children.Add(new MeshNode(Primitives.Box(9f, 4.2f, 0.16f), wall)
         {
             Name = "back wall",
@@ -495,18 +495,6 @@ public sealed class LampTreeScene : DemoScene
         return new Mesh { Positions = [.. positions], Normals = [.. normals], Indices = [.. indices] };
     }
 
-    private static Material Projected(Room.Surface surface, Vector3 tint, UvSource source, float density, float roughness) => new()
-    {
-        BaseColorTexture = surface.BaseColor,
-        MetallicRoughnessTexture = surface.MetallicRoughness,
-        NormalTexture = surface.Normal,
-        BaseColor = new Vector4(tint, 1f),
-        Roughness = roughness,
-        UvSource = source,
-        UvSpace = MappingSpace.World,
-        UvDensity = density,
-        UvSharpness = 6f
-    };
 
     /// <summary>A deterministic 0..1 from an integer, so the twinkle is the same on every run and backend.</summary>
     private static float Hash(int value)

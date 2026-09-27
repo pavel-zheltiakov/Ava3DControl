@@ -99,7 +99,7 @@ public sealed class WireframeScene : DemoScene
 
         try
         {
-            (_, root, _detail) = BoardModel.Load();
+            (root, _detail) = BoardModel.Load();
         }
         catch (Exception e)
         {

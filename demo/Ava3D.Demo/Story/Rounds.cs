@@ -141,9 +141,7 @@ internal sealed class Rounds
         Rotunda rotunda,
         Gallery gallery,
         Studio studio,
-#if !AVA3D_FROM_PACKAGE
         Exhibits exhibits,
-#endif
         PatternShop shop,
         Planetarium dome,
         Link link,
@@ -216,7 +214,6 @@ internal sealed class Rounds
                 0.030f, 0.018f,
                 Live: _ => studio.Slide(0f)),
 
-#if !AVA3D_FROM_PACKAGE
             // The hall of exhibits, and the only room on this list that is not on the route.
             //
             // <b>It is the one place the "no branch" rule above is bent, and it is worth saying how far.</b>
@@ -235,7 +232,6 @@ internal sealed class Rounds
                 0.030f, 0.018f,
                 Live: seconds => exhibits.Show(seconds)),
 
-#endif
             // The pattern shop, and the only room in the building with an exhibit that has to be driven
             // for the picture to be right rather than for it to be alive: the flipbook shows frame zero
             // until somebody advances it, and a sixteen-cell sheet stopped on its first cell is a sprite

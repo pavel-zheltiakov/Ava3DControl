@@ -1,9 +1,3 @@
-// Everything here needs Animator, AnimationLayer and GltfModel, none of which exist in 12.1.0-preview.11.
-// The public repository builds this same source against that package — see the long comment in
-// Ava3D.Demo.Desktop.csproj — so without this guard the site's demo does not compile, and the film is one
-// chapter shorter there until the next release. It comes back on its own when the package has the API.
-#if !AVA3D_FROM_PACKAGE
-
 using System.Numerics;
 using Avalonia.Platform;
 
@@ -417,4 +411,3 @@ internal sealed class Exhibits
         Deck.Exhibits + StageAt + new Vector3(0f, StageHeight + 0.85f, 0f);
 }
 
-#endif

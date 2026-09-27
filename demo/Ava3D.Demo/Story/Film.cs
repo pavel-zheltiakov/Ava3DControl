@@ -39,11 +39,8 @@ internal sealed class Film
         var tower = new ClockRoom(Hall);
         var screens = new ScreenRoom(Hall);
 
-#if !AVA3D_FROM_PACKAGE
-        // The dead end off the lounge — see Deck.Exhibits on the wall it borrows. Guarded because the
-        // exhibits on its turntable are rigs, and a rig needs an API the published package has not got.
+        // The dead end off the lounge — see Deck.Exhibits on the wall it borrows.
         var exhibits = new Exhibits(Hall);
-#endif
         var corridor = new Corridor(Hall);
         var engine = new EngineRoom(Hall);
         var illuminator = new Illuminator(Hall);
@@ -86,9 +83,7 @@ internal sealed class Film
             new Forms(antechamber, passage, rotunda, gallery),
             new MaterialWall(rotunda, gallery, studio),
             new Ink(gallery, studio, shop),
-#if !AVA3D_FROM_PACKAGE
             new Exhibition(studio, exhibits),
-#endif
             new Patterns(studio, shop, dome),
             new Stars(shop, dome, link, screens),
             new Hours(link, tower, screens),
@@ -105,9 +100,7 @@ internal sealed class Film
         // they all exist; it does nothing at all until Open is called.
         Rounds = new Rounds(
             Hall, antechamber, passage, rotunda, gallery, studio,
-#if !AVA3D_FROM_PACKAGE
             exhibits,
-#endif
             shop, dome, link, tower, screens, corridor, engine, illuminator);
 
         _starts = new float[Chapters.Count];

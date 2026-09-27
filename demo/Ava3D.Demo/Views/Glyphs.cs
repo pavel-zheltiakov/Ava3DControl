@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using System.Numerics;
-using Avalonia;
-using Avalonia.Media;
+using SkiaSharp;
 
 namespace Ava3D.Demo.Views;
 
@@ -90,7 +89,7 @@ internal static class Glyphs
     };
 
     /// <summary>
-    /// The text as one geometry, laid out left to right at a cap height of <paramref name="size"/>.
+    /// The text as one path, laid out left to right at a cap height of <paramref name="size"/>.
     ///
     /// Everything is upper-cased on the way in. That is not laziness about a lower case: a console face
     /// with two cases is two alphabets to draw and to keep consistent, and every reference for this look
@@ -99,42 +98,38 @@ internal static class Glyphs
     /// Anything with no glyph advances and draws nothing, so an unexpected character costs a space
     /// rather than an exception. A caption is not worth crashing a demo over.
     /// </summary>
-    public static (Geometry Geometry, double Width) Build(string text, double size, Point origin)
+    public static (SKPath Path, float Width) Build(string text, float size)
     {
         var unit = size / CellHeight;
-        var geometry = new StreamGeometry();
-        var pen = origin.X;
+        var path = new SKPath();
+        var pen = 0f;
 
-        using (var context = geometry.Open())
+        foreach (var raw in text)
         {
-            foreach (var raw in text)
-            {
-                var glyph = char.ToUpperInvariant(raw);
+            var glyph = char.ToUpperInvariant(raw);
 
-                if (Strokes.TryGetValue(glyph, out var strokes))
-                    foreach (var stroke in strokes.Split('|'))
-                    {
-                        var points = stroke.Split(' ');
-                        var closed = points.Length > 2 && points[0] == points[^1];
+            if (Strokes.TryGetValue(glyph, out var strokes))
+                foreach (var stroke in strokes.Split('|'))
+                {
+                    var points = stroke.Split(' ');
+                    var closed = points.Length > 2 && points[0] == points[^1];
 
-                        context.BeginFigure(At(points[0]), isFilled: false);
+                    path.MoveTo(At(points[0]));
 
-                        for (var i = 1; i < points.Length; i++)
-                            context.LineTo(At(points[i]));
+                    for (var i = 1; i < points.Length; i++)
+                        path.LineTo(At(points[i]));
 
-                        context.EndFigure(closed);
+                    if (closed)
+                        path.Close();
 
-                        Point At(string point) => new(
-                            pen + (point[0] - '0') * unit,
-                            origin.Y + (point[1] - '0') * unit);
-                    }
+                    SKPoint At(string point) => new(pen + (point[0] - '0') * unit, (point[1] - '0') * unit);
+                }
 
-                pen += Advance * unit;
-            }
+            pen += Advance * unit;
         }
 
         // The trailing gap is not part of the word, so the width is the last cell's right-hand edge.
-        return (geometry, text.Length == 0 ? 0 : pen - origin.X - (Advance - CellWidth) * unit);
+        return (path, text.Length == 0 ? 0 : pen - (Advance - CellWidth) * unit);
     }
 
     /// <summary>How wide <paramref name="text"/> will be at that cap height, without building it.</summary>

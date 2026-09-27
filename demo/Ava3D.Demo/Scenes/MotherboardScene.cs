@@ -1,6 +1,5 @@
 using System.Numerics;
 using Avalonia.Media;
-using Avalonia.Platform;
 using Ava3D.Demo.Textures;
 
 namespace Ava3D.Demo.Scenes;
@@ -120,23 +119,8 @@ public sealed class MotherboardScene : DemoScene
     {
         try
         {
-            using var stream = AssetLoader.Open(new Uri("avares://Ava3D.Demo/Assets/board.glb"));
-            using var memory = new MemoryStream();
-            stream.CopyTo(memory);
-
-            var bytes = memory.ToArray();
-            var loaded = GltfLoader.Load(bytes, "board.glb");
-
-            // The loader gives the file one root node of its own and hangs everything under it, so this is
-            // both the thing to turn and the thing to search — and it is already a single node, which is
-            // exactly what a subject has to be. Counting the loaded scene's children instead, as the first
-            // draft did, reports one node and finds no components at all.
-            _root = loaded.Children.Count > 0 ? loaded.Children[0] : null;
-
-            var parts = _root?.Descendants.OfType<MeshNode>().ToList() ?? [];
-            _detail = $"{bytes.Length / 1024:N0} KB of .glb: {parts.Count} nodes, " +
-                      $"{parts.Select(node => node.Mesh).OfType<Mesh>().Distinct().Count()} distinct " +
-                      $"meshes, {parts.Sum(node => node.Mesh?.TriangleCount ?? 0):N0} triangles drawn.";
+            // The same file, and the same read of it, as the four scenes in Board/ — see BoardModel.
+            (_root, _detail) = Board.BoardModel.Load();
         }
         catch (Exception e)
         {

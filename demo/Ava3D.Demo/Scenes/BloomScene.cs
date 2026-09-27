@@ -125,8 +125,8 @@ public sealed class BloomScene : DemoScene
             OuterConeDegrees = 42f
         });
 
-        var concrete = Room.Plaster();
-        scene.Children.Add(new MeshNode(Primitives.Box(22f, 6f, 0.3f), Surface(concrete, new Vector3(0.15f, 0.15f, 0.16f), 0.9f))
+        var concrete = Room.Plaster;
+        scene.Children.Add(new MeshNode(Primitives.Box(22f, 6f, 0.3f), Room.Laid(concrete, new Vector3(0.15f, 0.15f, 0.16f), UvSource.Triplanar, 0.8f, 0.9f))
         {
             Name = "wall",
             Position = new Vector3(0f, 2.8f, -0.55f),
@@ -134,7 +134,7 @@ public sealed class BloomScene : DemoScene
         });
 
         // Wet tarmac: dark and fairly smooth, so the floor catches a little of the wall's light.
-        scene.Children.Add(new MeshNode(Primitives.Box(22f, 0.2f, 9f), Surface(concrete, new Vector3(0.05f, 0.05f, 0.055f), 0.42f))
+        scene.Children.Add(new MeshNode(Primitives.Box(22f, 0.2f, 9f), Room.Laid(concrete, new Vector3(0.05f, 0.05f, 0.055f), UvSource.Triplanar, 0.8f, 0.42f))
         {
             Name = "floor",
             Position = new Vector3(0f, -0.1f, 3.8f),
@@ -229,16 +229,4 @@ public sealed class BloomScene : DemoScene
         return t * t * (3f - 2f * t);
     }
 
-    private static Material Surface(Room.Surface surface, Vector3 tint, float roughness) => new()
-    {
-        BaseColorTexture = surface.BaseColor,
-        MetallicRoughnessTexture = surface.MetallicRoughness,
-        NormalTexture = surface.Normal,
-        BaseColor = new Vector4(tint, 1f),
-        Roughness = roughness,
-        UvSource = UvSource.Triplanar,
-        UvSpace = MappingSpace.World,
-        UvDensity = 0.8f,
-        UvSharpness = 6f
-    };
 }

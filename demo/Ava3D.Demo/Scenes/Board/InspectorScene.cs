@@ -177,7 +177,7 @@ public sealed class InspectorScene : DemoScene
     {
         try
         {
-            (_, _root, _detail) = BoardModel.Load();
+            (_root, _detail) = BoardModel.Load();
             _board = BoardData.Read();
         }
         catch (Exception e)

@@ -3,9 +3,7 @@ using System.Collections.Generic;
 using System.Runtime.ExceptionServices;
 using System.Threading;
 using Ava3D.Demo.Scenes;
-#if !AVA3D_FROM_PACKAGE
 using Avalonia;
-#endif
 
 namespace Ava3D.Demo.Engine;
 
@@ -43,14 +41,12 @@ public sealed class ScenePrebuilder : IDisposable
     private readonly object _gate = new();
     private readonly Thread _worker;
 
-#if !AVA3D_FROM_PACKAGE
     /// <summary>
     /// A GPU offline renderer, shared with whoever owns it, so warming fills the registry the live view
     /// actually draws with when that view is on a GPU too — see <see cref="Warm"/>. Null for the CPU-only
     /// warm-up this class has always done.
     /// </summary>
     private readonly SceneRenderer? _gpu;
-#endif
 
     private int _focus;
     private bool _stopping;
@@ -70,9 +66,7 @@ public sealed class ScenePrebuilder : IDisposable
     /// </param>
     public ScenePrebuilder(
         IReadOnlyList<Func<DemoScene>> factories, int reach
-#if !AVA3D_FROM_PACKAGE
         , SceneRenderer? gpu = null
-#endif
         )
     {
         _factories = factories;
@@ -80,9 +74,7 @@ public sealed class ScenePrebuilder : IDisposable
         _built = new Scene?[factories.Count];
         _failed = new ExceptionDispatchInfo?[factories.Count];
         _reach = Math.Max(1, reach);
-#if !AVA3D_FROM_PACKAGE
         _gpu = gpu;
-#endif
 
         _worker = new Thread(Run)
         {
@@ -231,13 +223,11 @@ public sealed class ScenePrebuilder : IDisposable
     {
         try
         {
-#if !AVA3D_FROM_PACKAGE
             if (_gpu is { Kind: not RendererKind.Software } gpu)
             {
                 using var frame = gpu.RenderAsync(built, new Camera(), new PixelSize(1, 1)).GetAwaiter().GetResult();
                 return;
             }
-#endif
             OfflineRenderer.Render(built, new Camera(), 1, 1);
         }
         catch
